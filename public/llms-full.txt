@@ -4,7 +4,7 @@ Canonical URL: https://github30.github.io/neon-ds/
 
 ## Overview
 
-NEON DS (ネオン自動車教習所シミュレーター) is a browser-based, installable Fullscreen Progressive Web App designed to help learner drivers practice Japanese driving school (自動車教習所・第一段階場内教習) fundamentals safely before or between real behind-the-wheel lessons.
+NEON DS (ネオン自動車教習所シミュレーター) is a browser-based, installable Fullscreen Progressive Web App powered by a photorealistic Three.js WebGL2 PBR 3D engine (with automatic 2D Canvas fallback) and 4 camera perspectives (3D chase, 1st-person RHD driver cockpit, top-down, and campus overview), designed to help learner drivers practice Japanese driving school (自動車教習所・第一段階場内教習) fundamentals safely before or between real behind-the-wheel lessons.
 
 ## Step-by-Step Engine Start Procedure (乗車からエンジン始動・発進まで)
 

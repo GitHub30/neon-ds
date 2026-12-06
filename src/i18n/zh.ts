@@ -46,9 +46,10 @@ export const zh: TranslationSchema = {
   },
   camera: {
     label: '视角',
-    headingUp: '车头朝上',
-    northUp: '正北跟随',
-    overview: '全景地图',
+    headingUp: '追尾 3D',
+    cockpit: '驾驶室 3D',
+    northUp: '俯视 3D',
+    overview: '全景 3D',
     wheelGuide: '内轮差轨迹'
   },
   cockpit: {

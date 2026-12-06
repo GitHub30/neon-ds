@@ -69,6 +69,7 @@ export interface TranslationSchema {
   camera: {
     label: string;
     headingUp: string;
+    cockpit: string;
     northUp: string;
     overview: string;
     wheelGuide: string;

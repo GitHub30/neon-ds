@@ -46,9 +46,10 @@ export const vi: TranslationSchema = {
   },
   camera: {
     label: 'Góc nhìn',
-    headingUp: 'Theo đầu xe',
-    northUp: 'Hướng Bắc',
-    overview: 'Toàn cảnh sân',
+    headingUp: 'Theo sau 3D',
+    cockpit: 'Buồng lái 3D',
+    northUp: 'Góc cao 3D',
+    overview: 'Toàn cảnh 3D',
     wheelGuide: 'Vệt bánh trong'
   },
   cockpit: {

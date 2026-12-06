@@ -46,9 +46,10 @@ export const en: TranslationSchema = {
   },
   camera: {
     label: 'View',
-    headingUp: 'Heading-Up',
-    northUp: 'North-Up',
-    overview: 'Campus Map',
+    headingUp: 'Chase 3D',
+    cockpit: 'Cockpit 3D',
+    northUp: 'Aerial 3D',
+    overview: 'Campus 3D',
     wheelGuide: 'Wheel-Path Guide'
   },
   cockpit: {

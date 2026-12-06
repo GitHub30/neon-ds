@@ -134,9 +134,10 @@ export default defineConfig({
     minify: 'esbuild',
     cssMinify: true,
     sourcemap: false,
+    chunkSizeWarningLimit: 700,
     rollupOptions: {
       output: {
-        manualChunks: undefined
+        manualChunks: (id) => (id.includes('node_modules/three') ? 'three' : undefined)
       }
     }
   },

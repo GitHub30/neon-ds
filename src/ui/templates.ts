@@ -201,7 +201,14 @@ export function renderSimulatorHtml(params: ShellRenderParams): string {
         <canvas
           id="sim-canvas"
           role="img"
-          aria-label="${escapeHtml(t.brand.subtitle)} — ${escapeHtml(String(campus.width))}m x ${escapeHtml(String(campus.height))}m"
+          aria-label="${escapeHtml(t.brand.subtitle)} — 3D ${escapeHtml(String(campus.width))}m x ${escapeHtml(String(campus.height))}m"
+        ></canvas>
+        <canvas
+          id="minimap-canvas"
+          class="minimap-overlay"
+          width="150"
+          height="100"
+          aria-hidden="true"
         ></canvas>
 
         <!-- Floating Top-Left Mission & Engine Start HUD -->

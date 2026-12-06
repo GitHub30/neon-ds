@@ -46,9 +46,10 @@ export const ja: TranslationSchema = {
   },
   camera: {
     label: '視点',
-    headingUp: '進行方向',
-    northUp: '上空追従',
-    overview: '全体マップ',
+    headingUp: '後方 3D',
+    cockpit: '運転席 3D',
+    northUp: '俯瞰 3D',
+    overview: '全体 3D',
     wheelGuide: '内輪差ガイド'
   },
   cockpit: {

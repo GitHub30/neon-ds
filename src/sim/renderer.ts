@@ -5,7 +5,7 @@ import { predictWheelPaths, type VehicleState, type WalkerState } from './physic
 import { VEHICLES, VEHICLE_ORDER, type VehicleSpec } from './vehicles';
 import type { VehicleId } from '../i18n/types';
 
-export type CameraMode = 'heading-up' | 'north-up' | 'overview';
+export type CameraMode = 'heading-up' | 'cockpit' | 'north-up' | 'overview';
 
 export interface RenderOptions {
   campus: CampusMap;

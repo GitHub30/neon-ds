@@ -46,9 +46,10 @@ export const ko: TranslationSchema = {
   },
   camera: {
     label: '시점',
-    headingUp: '진행 방향',
-    northUp: '정북 추적',
-    overview: '전체 지도',
+    headingUp: '추적 3D',
+    cockpit: '운전석 3D',
+    northUp: '부감 3D',
+    overview: '전체 3D',
     wheelGuide: '내륜차 가이드'
   },
   cockpit: {

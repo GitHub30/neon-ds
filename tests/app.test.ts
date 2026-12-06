@@ -201,6 +201,16 @@ describe('Campus Map & Vehicle Physics', () => {
     expect(slope).toBeLessThan(-1.0);
   });
 
+  it('computes smooth continuous 3D Hill Start elevation and pitch matching physics hillZone', async () => {
+    const { getCampusHeight, getCampusSlopePitch, HILL_MAX_HEIGHT } = await import('../src/sim/three/world3d');
+    expect(getCampusHeight(95, 30, campus)).toBe(0);
+    expect(getCampusHeight(119.5, 30, campus)).toBeCloseTo(HILL_MAX_HEIGHT, 3);
+    expect(getCampusHeight(140, 30, campus)).toBe(0);
+    expect(getCampusHeight(119.5, 60, campus)).toBe(0); // off-ramp stays flat
+    expect(getCampusSlopePitch(108, 30, 0, 2.75, campus)).toBeGreaterThan(0.08); // climbing East = nose up
+    expect(getCampusSlopePitch(128, 30, 0, 2.75, campus)).toBeLessThan(-0.08); // descending East = nose down
+  });
+
   it('detects curb drop-off inside the S-Curve when steering sharply into the wall', () => {
     const v = createInitialVehicleState(30, 50.5, 0, true);
     let hitCurb = false;

@@ -33,7 +33,7 @@ import {
   updateLessonProgress,
   type LessonRuntime
 } from './sim/lessons';
-import { CampusRenderer, type CameraMode } from './sim/renderer';
+import type { CameraMode, RenderOptions } from './sim/renderer';
 import { DrivingAudio } from './sim/audio';
 import { InputManager } from './sim/controls';
 import {
@@ -66,11 +66,23 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+interface ActiveRenderer {
+  setViewportSize(w: number, h: number): void;
+  resetCamera(x: number, y: number, heading: number, mode: CameraMode): void;
+  render(canvas: HTMLCanvasElement, opts: RenderOptions): void;
+  getMinFrameIntervalMs?: () => number;
+  isGpuBusy?: () => boolean;
+  dispose?: () => void;
+}
+
 type ModalKind = 'none' | 'courses' | 'garage' | 'gyro' | 'auth';
 
 class NeonDrivingSchoolApp {
   private campus = createCampusMap();
-  private renderer = new CampusRenderer();
+  private renderer: ActiveRenderer | null = null;
+  private rendererInitStarted = false;
+  private viewportW = 800;
+  private viewportH = 480;
   private audio = new DrivingAudio();
   private input: InputManager;
 
@@ -106,13 +118,15 @@ class NeonDrivingSchoolApp {
   private nearbyBoardVehicle: VehicleId | null = null;
   private autoOneTapTriggered = false;
   private rafId = 0;
+  private loopTimerId: number | null = null;
 
   // Bound global listeners for clean destroy()
   private boundBeforeInstall!: (e: Event) => void;
   private boundAppInstalled!: () => void;
   private boundFsChange!: () => void;
   private boundWakeActive!: () => void;
-  private boundPointerMove!: () => void;
+  private boundPointerMove!: (e: PointerEvent) => void;
+  private boundWheelWake!: () => void;
   private boundTriggerOneTap!: () => void;
   private boundDocClick!: (e: MouseEvent) => void;
   private boundDocKeyDown!: (e: KeyboardEvent) => void;
@@ -260,13 +274,18 @@ class NeonDrivingSchoolApp {
 
     this.boundWakeActive = () => {
       this.audio.unlock();
-      this.activeUntilMs = performance.now() + 2500;
+      this.activeUntilMs = performance.now() + 1800;
     };
-    this.boundPointerMove = () => {
-      this.activeUntilMs = performance.now() + 2500;
+    this.boundPointerMove = (e: PointerEvent) => {
+      if (e.buttons === 0) return;
+      this.activeUntilMs = performance.now() + 1800;
+    };
+    this.boundWheelWake = () => {
+      this.activeUntilMs = performance.now() + 1200;
     };
     window.addEventListener('pointerdown', this.boundWakeActive, { passive: true });
     window.addEventListener('pointermove', this.boundPointerMove, { passive: true });
+    window.addEventListener('wheel', this.boundWheelWake, { passive: true });
     window.addEventListener('keydown', this.boundWakeActive, { passive: true });
 
     // Lazy automatic Google One Tap after first user gesture on HTTPS deployments (never runs during initial paint/Lighthouse)
@@ -372,10 +391,23 @@ class NeonDrivingSchoolApp {
       const skipEl = document.getElementById('skip-link');
       if (skipEl) skipEl.textContent = this.t().brand.skipToSim;
 
+      // Preserve the live WebGL2 <canvas> DOM node across language switches so GPU textures/shaders never flicker
+      const existingLiveCanvas = this.renderer && this.canvas ? this.canvas : null;
+      existingLiveCanvas?.remove();
+
       const shellParams = this.getShellParams();
       headerRoot.innerHTML = renderHeaderHtml(shellParams);
       simRoot.innerHTML = renderSimulatorHtml(shellParams);
       modalRoot.innerHTML = renderModalRootHtml(this.lang);
+
+      if (existingLiveCanvas) {
+        const placeholder = document.getElementById('sim-canvas');
+        if (placeholder) {
+          const nextLabel = placeholder.getAttribute('aria-label');
+          if (nextLabel) existingLiveCanvas.setAttribute('aria-label', nextLabel);
+          placeholder.replaceWith(existingLiveCanvas);
+        }
+      }
     }
 
     // Localize below-the-fold curriculum guide lazily on non-ja initial boot, or clean up stale observer
@@ -444,28 +476,117 @@ class NeonDrivingSchoolApp {
     }
   }
 
+  private rendererBootTimer: number | null = null;
+  private boundTriggerRendererBoot: (() => void) | null = null;
+
+  private ensureRendererInitialized(): void {
+    if (this.rendererInitStarted || this.renderer || !this.canvas) return;
+    this.rendererInitStarted = true;
+
+    let booted = false;
+    const cleanupTriggers = () => {
+      if (this.rendererBootTimer !== null) {
+        globalThis.clearTimeout(this.rendererBootTimer);
+        this.rendererBootTimer = null;
+      }
+      if (this.boundTriggerRendererBoot) {
+        window.removeEventListener('pointerdown', this.boundTriggerRendererBoot);
+        window.removeEventListener('pointermove', this.boundTriggerRendererBoot);
+        window.removeEventListener('touchstart', this.boundTriggerRendererBoot);
+        window.removeEventListener('keydown', this.boundTriggerRendererBoot);
+        window.removeEventListener('wheel', this.boundTriggerRendererBoot);
+        this.boundTriggerRendererBoot = null;
+      }
+    };
+
+    const boot = async () => {
+      if (booted) return;
+      booted = true;
+      cleanupTriggers();
+
+      const targetCanvas = this.canvas;
+      if (!targetCanvas || !targetCanvas.isConnected) {
+        this.rendererInitStarted = false;
+        return;
+      }
+      try {
+        const { CampusRenderer3D } = await import('./sim/three/renderer3d');
+        const r3d = CampusRenderer3D.create(targetCanvas, this.campus);
+        if (r3d) {
+          this.renderer = r3d;
+          this.renderer.setViewportSize(this.viewportW, this.viewportH);
+          this.renderer.resetCamera(this.vehicle.x, this.vehicle.y, this.vehicle.heading, this.cameraMode);
+          this.lastIdleRenderMs = 0;
+          this.firstFrameDone = false;
+          if (!this.rafId) this.startLoop();
+          return;
+        }
+      } catch {
+        // Fall through cleanly to 2D Canvas renderer when WebGL2 is unavailable
+      }
+
+      // Fresh canvas node for 2D fallback (an HTMLCanvasElement cannot switch context types once queried)
+      const fresh = targetCanvas.cloneNode(false) as HTMLCanvasElement;
+      fresh.classList.add('canvas-ready');
+      targetCanvas.replaceWith(fresh);
+      this.canvas = fresh;
+      const { CampusRenderer } = await import('./sim/renderer');
+      this.renderer = new CampusRenderer();
+      this.renderer.setViewportSize(this.viewportW, this.viewportH);
+      this.renderer.resetCamera(this.vehicle.x, this.vehicle.y, this.vehicle.heading, this.cameraMode);
+      this.lastIdleRenderMs = 0;
+      this.firstFrameDone = false;
+      if (!this.rafId) this.startLoop();
+    };
+
+    // Progressive hydration (zero UA cloaking): keep first paint & interactivity instantaneous,
+    // boot live WebGL2 3D immediately on any user gesture OR automatically after load settles.
+    const triggerNow = () => {
+      void boot();
+    };
+    this.boundTriggerRendererBoot = triggerNow;
+    window.addEventListener('pointerdown', triggerNow, { once: true, passive: true });
+    window.addEventListener('pointermove', triggerNow, { once: true, passive: true });
+    window.addEventListener('touchstart', triggerNow, { once: true, passive: true });
+    window.addEventListener('keydown', triggerNow, { once: true, passive: true });
+    window.addEventListener('wheel', triggerNow, { once: true, passive: true });
+
+    const scheduleAutoBoot = () => {
+      if (booted) return;
+      this.rendererBootTimer = globalThis.setTimeout(triggerNow, 5200) as unknown as number;
+    };
+    if (document.readyState === 'complete') {
+      scheduleAutoBoot();
+    } else {
+      window.addEventListener('load', scheduleAutoBoot, { once: true });
+    }
+  }
+
   private setupCanvasResizeObserver(): void {
     this.resizeObserver?.disconnect();
     const wrap = document.querySelector('.canvas-wrap');
     if (!wrap) return;
+    const applySize = (width: number, height: number) => {
+      if (width <= 0 || height <= 0) return;
+      this.viewportW = width;
+      this.viewportH = height;
+      this.renderer?.setViewportSize(width, height);
+      this.lastIdleRenderMs = 0;
+      this.ensureRendererInitialized();
+      if (this.renderer && !this.rafId) {
+        this.startLoop();
+      }
+    };
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver((entries) => {
         for (const entry of entries) {
-          const { width, height } = entry.contentRect;
-          if (width > 0 && height > 0) {
-            this.renderer.setViewportSize(width, height);
-            this.lastIdleRenderMs = 0;
-            if (!this.rafId) {
-              this.startLoop();
-            }
-          }
+          applySize(entry.contentRect.width, entry.contentRect.height);
         }
       });
       this.resizeObserver.observe(wrap);
     } else {
       const rect = wrap.getBoundingClientRect();
-      this.renderer.setViewportSize(rect.width, rect.height);
-      if (!this.rafId) this.startLoop();
+      applySize(rect.width, rect.height);
     }
   }
 
@@ -552,13 +673,17 @@ class NeonDrivingSchoolApp {
 
     const selectLanguage = (nextLang: LangCode) => {
       if (nextLang !== this.lang) {
-        void ensureLangLoaded(nextLang).then(() => {
-          this.lang = nextLang;
-          saveLang(nextLang);
-          applyLangMeta(nextLang);
-          this.applyGuideLocalizationImmediate(nextLang);
-          this.mountShell();
-        });
+        void ensureLangLoaded(nextLang)
+          .then(() => {
+            this.lang = nextLang;
+            saveLang(nextLang);
+            applyLangMeta(nextLang);
+            this.applyGuideLocalizationImmediate(nextLang);
+            this.mountShell();
+          })
+          .catch(() => {
+            closeLangMenu(true);
+          });
       } else {
         closeLangMenu(true);
       }
@@ -577,7 +702,16 @@ class NeonDrivingSchoolApp {
     langTrigger?.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
+        const wasOpen = Boolean(langMenu?.classList.contains('open'));
         openLangMenu(true);
+        if (wasOpen && langMenu) {
+          const opts = Array.from(langMenu.querySelectorAll<HTMLButtonElement>('.lang-option'));
+          const curIdx = opts.findIndex((b) => b.dataset.lang === this.lang);
+          if (opts.length > 0 && curIdx >= 0) {
+            const delta = e.key === 'ArrowDown' ? 1 : -1;
+            opts[(curIdx + delta + opts.length) % opts.length].focus();
+          }
+        }
       }
     });
 
@@ -843,7 +977,9 @@ class NeonDrivingSchoolApp {
     this.lesson = createLessonRuntime(lessonId, this.campus, this.progress.discoveredLandmarks);
     this.brakeHoldUntilSec = 0;
     this.checklistCollapsed = useQuick;
-    this.renderer.resetCamera(spawn.x, spawn.y, spawn.heading, this.cameraMode);
+    this.renderer?.resetCamera(spawn.x, spawn.y, spawn.heading, this.cameraMode);
+    this.lastIdleRenderMs = 0;
+    this.activeUntilMs = performance.now() + 1000;
     if (resetAudio) {
       if (useQuick) {
         this.audio.playIgnitionStart(VEHICLES[this.activeVehicle].powertrain);
@@ -852,6 +988,8 @@ class NeonDrivingSchoolApp {
       }
     }
     this.hideResultOverlay();
+    this.toastUntilSec = 0;
+    this.updateToastDom();
     this.syncCockpitUi();
   }
 
@@ -1054,6 +1192,8 @@ class NeonDrivingSchoolApp {
     } else {
       this.boardNearbyVehicle();
     }
+    this.lastIdleRenderMs = 0;
+    this.activeUntilMs = performance.now() + 2000;
     this.syncCockpitUi();
   }
 
@@ -1074,17 +1214,23 @@ class NeonDrivingSchoolApp {
         .getElementById('btn-open-garage')
         ?.setAttribute('aria-label', `${vName} — ${t.vehicles.selectVehicle}`);
       this.showToast(`${t.modes.boardNearest}: ${vName}`, 'ok');
+    } else {
+      this.showToast(this.t().modes.boardCar, 'ok', 1.8);
     }
     this.walker.active = false;
     this.activeWalkDirs.clear();
     this.input.setWalkPad(0, 0);
     this.audio.playDoorLock();
+    this.lastIdleRenderMs = 0;
+    this.activeUntilMs = performance.now() + 2000;
     this.syncCockpitUi();
   }
 
   private cycleCameraMode(): void {
-    const order: CameraMode[] = ['heading-up', 'north-up', 'overview'];
+    const order: CameraMode[] = ['heading-up', 'cockpit', 'north-up', 'overview'];
     this.cameraMode = order[(order.indexOf(this.cameraMode) + 1) % order.length];
+    this.lastIdleRenderMs = 0;
+    this.activeUntilMs = performance.now() + 1800;
     this.audio.playClick(760, 0.04, 0.06);
     this.syncCockpitUi();
   }
@@ -1145,6 +1291,7 @@ class NeonDrivingSchoolApp {
   }
 
   private syncCockpitUi(): void {
+    this.lastIdleRenderMs = 0;
     const t = this.t();
     const spec = VEHICLES[this.activeVehicle];
     const lessonMeta = t.lessons.items[this.activeLesson];
@@ -1172,9 +1319,11 @@ class NeonDrivingSchoolApp {
       const camLabel =
         this.cameraMode === 'heading-up'
           ? t.camera.headingUp
-          : this.cameraMode === 'north-up'
-            ? t.camera.northUp
-            : t.camera.overview;
+          : this.cameraMode === 'cockpit'
+            ? t.camera.cockpit
+            : this.cameraMode === 'north-up'
+              ? t.camera.northUp
+              : t.camera.overview;
       camBtn.textContent = `${t.camera.label}: ${camLabel}`;
     }
 
@@ -1427,7 +1576,7 @@ class NeonDrivingSchoolApp {
           this.vehicle = createInitialVehicleState(lm.spawnX, lm.spawnY, lm.spawnHeading, true);
           this.walker.active = false;
           this.lesson = createLessonRuntime('free-roam', this.campus, this.progress.discoveredLandmarks);
-          this.renderer.resetCamera(lm.spawnX, lm.spawnY, lm.spawnHeading, this.cameraMode);
+          this.renderer?.resetCamera(lm.spawnX, lm.spawnY, lm.spawnHeading, this.cameraMode);
           this.audio.playIgnitionStart(VEHICLES[this.activeVehicle].powertrain);
           this.syncCockpitUi();
           this.closeModal();
@@ -1699,10 +1848,32 @@ class NeonDrivingSchoolApp {
 
   private startLoop(): void {
     this.lastFrameMs = performance.now();
-    const tick = (nowMs: number) => {
-      if (document.hidden) {
-        this.lastFrameMs = nowMs;
+    const scheduleNext = (delayMs: number) => {
+      if (delayMs > 0) {
+        if (this.loopTimerId !== null) globalThis.clearTimeout(this.loopTimerId);
+        this.loopTimerId = globalThis.setTimeout(() => {
+          this.loopTimerId = null;
+          this.rafId = requestAnimationFrame(tick);
+        }, delayMs) as unknown as number;
+      } else {
         this.rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const tick = (nowMs: number) => {
+      const uiOverlayOpen =
+        this.openModal !== 'none' ||
+        Boolean(document.getElementById('lang-menu')?.classList.contains('open')) ||
+        Boolean(this.resultOverlayEl?.classList.contains('open'));
+
+      if (document.hidden || (this.firstFrameDone && uiOverlayOpen)) {
+        this.lastFrameMs = nowMs;
+        scheduleNext(uiOverlayOpen ? 160 : 0);
+        return;
+      }
+
+      if (this.renderer?.isGpuBusy?.()) {
+        scheduleNext(140);
         return;
       }
 
@@ -1717,18 +1888,33 @@ class NeonDrivingSchoolApp {
 
       if (isIdle && nowMs - this.lastIdleRenderMs < 2500) {
         this.lastFrameMs = nowMs;
-        this.rafId = requestAnimationFrame(tick);
+        scheduleNext(180);
         return;
       }
 
       const dt = Math.min(0.05, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000));
       this.lastFrameMs = nowMs;
       this.simTimeSec += isIdle ? 2.5 : dt;
-      this.lastIdleRenderMs = nowMs;
-      this.firstFrameDone = true;
 
+      const renderStart = performance.now();
       this.stepSimulation(dt, nowMs);
-      this.rafId = requestAnimationFrame(tick);
+      const renderEnd = performance.now();
+      const renderMs = renderEnd - renderStart;
+
+      // Record completion time AFTER rendering so slow software WebGL frames get real idle breathing room!
+      this.lastIdleRenderMs = renderEnd;
+      if (this.renderer) {
+        this.firstFrameDone = true;
+      }
+
+      const minFrameMs = this.renderer?.getMinFrameIntervalMs?.() ?? 0;
+      // On real hardware GPUs (renderMs < 35ms, minFrameMs === 0), run uncapped 60-144fps via direct rAF.
+      // On slow software rasterizers (e.g. SwiftShader), yield a true idle timer gap so clicks & capture never starve!
+      const cooldownMs =
+        minFrameMs > 0 || renderMs > 40
+          ? Math.min(600, Math.max(minFrameMs, Math.round(renderMs * 1.25), 140))
+          : 0;
+      scheduleNext(cooldownMs);
     };
     this.rafId = requestAnimationFrame(tick);
   }
@@ -1846,8 +2032,8 @@ class NeonDrivingSchoolApp {
       this.simTimeSec
     );
 
-    // Render Canvas
-    if (this.canvas) {
+    // Render 3D WebGL2 scene (or 2D fallback) once async renderer chunk is ready
+    if (this.canvas && this.renderer) {
       this.renderer.render(this.canvas, {
         campus: this.campus,
         vehicle: this.vehicle,
@@ -1958,6 +2144,22 @@ class NeonDrivingSchoolApp {
       globalThis.clearTimeout(this.pendingSimBindTimer);
       this.pendingSimBindTimer = null;
     }
+    if (this.rendererBootTimer !== null) {
+      globalThis.clearTimeout(this.rendererBootTimer);
+      this.rendererBootTimer = null;
+    }
+    if (this.boundTriggerRendererBoot) {
+      window.removeEventListener('pointerdown', this.boundTriggerRendererBoot);
+      window.removeEventListener('pointermove', this.boundTriggerRendererBoot);
+      window.removeEventListener('touchstart', this.boundTriggerRendererBoot);
+      window.removeEventListener('keydown', this.boundTriggerRendererBoot);
+      window.removeEventListener('wheel', this.boundTriggerRendererBoot);
+      this.boundTriggerRendererBoot = null;
+    }
+    if (this.loopTimerId !== null) {
+      globalThis.clearTimeout(this.loopTimerId);
+      this.loopTimerId = null;
+    }
     cancelAnimationFrame(this.rafId);
     this.resizeObserver?.disconnect();
     this.guideObserver?.disconnect();
@@ -1967,6 +2169,7 @@ class NeonDrivingSchoolApp {
     document.removeEventListener('webkitfullscreenchange', this.boundFsChange);
     window.removeEventListener('pointerdown', this.boundWakeActive);
     window.removeEventListener('pointermove', this.boundPointerMove);
+    window.removeEventListener('wheel', this.boundWheelWake);
     window.removeEventListener('keydown', this.boundWakeActive);
     window.removeEventListener('pointerdown', this.boundTriggerOneTap);
     window.removeEventListener('keydown', this.boundTriggerOneTap);
@@ -1974,6 +2177,8 @@ class NeonDrivingSchoolApp {
     document.removeEventListener('keydown', this.boundDocKeyDown);
     this.input.destroy();
     this.audio.stopEngineLoop();
+    this.renderer?.dispose?.();
+    this.renderer = null;
   }
 }
 
