@@ -770,8 +770,6 @@ button {
   background: rgba(15, 23, 42, 0.88);
   border: 1px solid rgba(148, 163, 184, 0.38);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   max-width: calc(100% - 24px);
   overflow-x: auto;
   scrollbar-width: none;
@@ -783,6 +781,8 @@ button {
 
 .interior-hud-bar.visible {
   display: flex;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .interior-hud-bar.visible ~ .hud-bottom-banner {

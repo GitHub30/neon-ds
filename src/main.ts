@@ -192,7 +192,7 @@ class NeonDrivingSchoolApp {
     });
 
     applyTheme(this.theme);
-    this.startLesson(this.activeLesson, false);
+    this.startLesson(this.activeLesson, false, true);
     this.registerGlobalListeners();
     this.registerServiceWorker();
 
@@ -994,7 +994,7 @@ class NeonDrivingSchoolApp {
     }
   }
 
-  private startLesson(lessonId: LessonId, resetAudio: boolean): void {
+  private startLesson(lessonId: LessonId, resetAudio: boolean, skipUiSync = false): void {
     this.activeLesson = lessonId;
     const spawn = getLessonSpawn(lessonId);
     const useQuick = spawn.forceRealistic ? false : this.quickStart;
@@ -1015,10 +1015,12 @@ class NeonDrivingSchoolApp {
         this.audio.stopEngineLoop();
       }
     }
-    this.hideResultOverlay();
     this.toastUntilSec = 0;
-    this.updateToastDom();
-    this.syncCockpitUi();
+    if (!skipUiSync) {
+      this.hideResultOverlay();
+      this.updateToastDom();
+      this.syncCockpitUi();
+    }
   }
 
   private selectVehicle(vid: VehicleId, keepPosition: boolean): void {
