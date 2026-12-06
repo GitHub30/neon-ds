@@ -1,0 +1,21 @@
+{
+  "name": "neon-ds",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NEON DS — Interactive Japanese Driving School Simulator PWA with engine startup training, S-curve, crank, campus exploration, smartphone gyro steering, multi-vehicle selection, and Google One Tap.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "vitest": "^5.1.2"
+  }
+}

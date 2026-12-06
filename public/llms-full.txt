@@ -1,0 +1,81 @@
+# NEON DS — Complete Driving School Curriculum & Technical Reference (llms-full.txt)
+
+Canonical URL: https://github30.github.io/neon-ds/
+
+## Overview
+
+NEON DS (ネオン自動車教習所シミュレーター) is a browser-based, installable Fullscreen Progressive Web App designed to help learner drivers practice Japanese driving school (自動車教習所・第一段階場内教習) fundamentals safely before or between real behind-the-wheel lessons.
+
+## Step-by-Step Engine Start Procedure (乗車からエンジン始動・発進まで)
+
+In Japanese driving schools, learners must follow a strict safety sequence before moving the vehicle:
+
+1. **Board & Lock Doors (乗車・ドア施錠)**: Check around the vehicle, sit in the driver's seat, and firmly close/lock doors.
+2. **Adjust Seat & Mirrors (座席・ミラー調整)**: Set seat distance so the brake pedal can be fully depressed with a slight bend in the knee, and align rear/side mirrors.
+3. **Fasten Seatbelt (シートベルト装着)**: Buckle the three-point seatbelt securely (required by law; omission deducts points).
+4. **Depress Brake Pedal (ブレーキペダルを踏み込む)**: Press and hold the foot brake firmly (safety interlock prevents ignition or gear shift otherwise).
+5. **Confirm Shift Lever in P (チェンジレバー「P」確認)**: Verify the automatic transmission is in Park (`P`).
+6. **Start Engine / Power System (エンジン始動・POWERスイッチ)**: Press the Push-Start / POWER button while holding the brake. Hybrid vehicles like the Prius display `READY` silently; gasoline and diesel trucks crank and idle.
+7. **Release Parking Brake & Shift to D (ハンドブレーキ解除・Dレンジ発進)**: Release the parking brake, shift to Drive (`D`), activate the turn signal, perform safety checks, and gently release the brake to engage creep.
+
+## Driving Techniques Taught in NEON DS
+
+### S-Curve (S字コース)
+- Maintain slow crawl speed (5–10 km/h) using creep and light brake modulation ("半ブレーキ / ポンピングブレーキ").
+- Keep the outer front wheel near the outer curb so the rear inner wheel clears the inner curb without drop-off (脱輪).
+- Turn steering smoothly along the arc and straighten briefly at the inflection point between curves.
+
+### 90-Degree Crank (クランク)
+- Position the vehicle close to the outer curb before reaching the corner.
+- Wait until your side mirror / front shoulder aligns with the inner corner pole before turning full lock.
+- For longer vehicles like the **Large Truck (大型トラック)**, inner-wheel difference (内輪差) is dramatically larger (wheelbase 4.20m vs Prius 2.75m), requiring maximal outer swing and slower entry speed.
+- If front clearance looks tight, stop before hitting the pole, reverse slightly with counter-steering (切り返し), and try again — stopping and reversing is permitted without penalty if you avoid curb contact!
+
+### Hill Start (坂道発進)
+- Stop cleanly before the mid-slope stop line.
+- Hold the vehicle stationary with the parking brake or foot brake, apply gentle throttle to overcome downhill gravity, release the parking brake smoothly, and climb over the crest without rolling backward.
+
+### Railroad Crossing (踏切)
+- Always come to a complete stop (`0 km/h`) just before the stop line.
+- Wait until the flashing red signals stop and the crossing boom gate fully rises.
+- Perform a left-and-right visual safety confirmation before accelerating cleanly across the tracks.
+
+## Vehicle Specifications (Ackermann Bicycle-Model Physics)
+
+| Vehicle | Length | Width | Wheelbase | Max Steer | Powertrain | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Toyota Prius (HV) | 4.60 m | 1.78 m | 2.75 m | 35° | Hybrid Electric | Silent READY start, smooth EV torque |
+| Driving School Sedan | 4.55 m | 1.72 m | 2.70 m | 36° | Petrol AT | Classic Japanese trainer with roof sign |
+| Kei Car | 3.39 m | 1.47 m | 2.40 m | 39° | 660cc AT | Ultra-compact turning circle |
+| SUV 4WD | 4.75 m | 1.88 m | 2.85 m | 34° | 2.5L AWD | Wider stance, heavier mass |
+| Large Truck (10t) | 7.40 m | 2.35 m | 4.20 m | 43° | Turbo Diesel | Air-brake hiss, large inner-wheel cut |
+
+## Controls
+
+- **Smartphone Gyroscope**: Uses `DeviceOrientationEvent` (with iOS permission flow, portrait/landscape orientation detection, zero-point calibration, adjustable sensitivity & deadzone).
+- **Touch Controls**: On-screen interactive steering wheel / left-right steering pads, accelerator and brake pedals, gear shifter, turn signals, engine button, and walkaround joystick.
+- **Keyboard**: `W/↑` Accelerator, `S/↓` Brake, `A/D` or `←/→` Steer, `E` Engine Start/Stop, `P` or `Space` Parking Brake, `1/2/3/4` Gear P/R/N/D, `Z/X` Left/Right Blinker, `C` Hazard, `L` Headlights, `H` Horn, `K` Look L/R Safety Check, `B` Seatbelt, `F` Enter/Exit Car (Walkaround Mode), `V` Camera Mode.
+
+## Scoring System (Japanese Driving School Deduction Method — 減点方式)
+
+Each course starts at **100 points** (passing threshold: **70 points**):
+- Curb drop-off / Wall contact (脱輪・接触): -20 pts
+- Failure to stop at Stop Sign / Railroad Crossing (一時停止不履行): -20 pts
+- Running a red traffic signal (信号無視): -30 pts
+- Missing turn signal at course maneuvers (合図不履行): -5 pts
+- Driving without seatbelt or with parking brake engaged (安全確認・手順違反): -10 pts
+- Excessive rollback on hill start (坂道後退): -10 pts
+
+## Frequently Asked Questions (FAQ)
+
+**Q: Can I practice on a smartphone by tilting the phone like a steering wheel?**
+A: Yes. Tap the Gyro Steering button to enable `DeviceOrientationEvent` control (on iOS Safari, grant motion sensor access when prompted). You can calibrate your neutral angle and tune sensitivity anytime.
+
+**Q: Can I get out of the car and walk around the driving school?**
+A: Yes. Press the "Exit Car" button (or `F` key) when stopped to walk around the entire campus, inspect road signs and landmarks on foot, and walk up to any parked vehicle (Prius, School Sedan, Kei Car, SUV, Large Truck) to board it.
+
+**Q: Does NEON DS work offline as a fullscreen app?**
+A: Yes. NEON DS is a Fullscreen PWA (`display: fullscreen`) with a Service Worker that caches all core simulator assets so you can install it to your home screen and practice offline.
+
+**Q: How does Google One Tap login work?**
+A: NEON DS integrates Google Identity Services (One Tap). Signing in with your Google account stores your lesson scores, cleared courses, and instructor badges under your profile in your browser.

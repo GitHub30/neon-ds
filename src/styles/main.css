@@ -1,0 +1,1611 @@
+/* ==========================================================================
+   NEON DS — Driving School Simulator Design System
+   Refined Japanese Automotive HMI Palette (High-Contrast WCAG AA/AAA Light & Dark)
+   ========================================================================== */
+
+:root {
+  --font-sans: system-ui, -apple-system, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans CJK JP', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
+
+  /* Light Mode (Sunlit Studio / Clear Road Signage) */
+  --bg-page: #f1f5f9;
+  --bg-surface: #ffffff;
+  --bg-surface-alt: #f8fafc;
+  --bg-surface-glass: rgba(255, 255, 255, 0.92);
+  --bg-control: #e2e8f0;
+  --bg-control-hover: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --border-subtle: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(15, 23, 42, 0.24);
+
+  /* Semantic Automotive Signal Accents (all >= 4.5:1 on surface; --solid-* all >= 5.0:1 with #ffffff ink) */
+  --accent-emerald: #047857;
+  --accent-emerald-bg: #ecfdf5;
+  --accent-emerald-ink: #065f46;
+  --accent-amber: #b45309;
+  --accent-amber-bg: #fffbeb;
+  --accent-amber-ink: #92400e;
+  --accent-crimson: #b91c1c;
+  --accent-crimson-bg: #fef2f2;
+  --accent-crimson-ink: #991b1b;
+  --accent-sky: #0369a1;
+  --accent-sky-bg: #f0f9ff;
+
+  --solid-emerald: #047857;
+  --solid-amber: #b45309;
+  --solid-crimson: #b91c1c;
+  --solid-sky: #0369a1;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.09), 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --header-h: 56px;
+}
+
+[data-theme='dark'] {
+  /* Dark Mode (Precision Cockpit Obsidian Charcoal — WCAG AA/AAA contrast on every token) */
+  --bg-page: #0b1120;
+  --bg-surface: #111827;
+  --bg-surface-alt: #172033;
+  --bg-surface-glass: rgba(17, 24, 39, 0.94);
+  --bg-control: #1f2937;
+  --bg-control-hover: #334155;
+  --text-primary: #f8fafc;
+  --text-secondary: #e2e8f0;
+  --text-muted: #cbd5e1;
+  --border-subtle: rgba(248, 250, 252, 0.14);
+  --border-strong: rgba(248, 250, 252, 0.26);
+
+  --accent-emerald: #10b981;
+  --accent-emerald-bg: rgba(16, 185, 129, 0.16);
+  --accent-emerald-ink: #6ee7b7;
+  --accent-amber: #f59e0b;
+  --accent-amber-bg: rgba(245, 158, 11, 0.16);
+  --accent-amber-ink: #fde68a;
+  --accent-crimson: #ef4444;
+  --accent-crimson-bg: rgba(239, 68, 68, 0.18);
+  --accent-crimson-ink: #fca5a5;
+  --accent-sky: #38bdf8;
+  --accent-sky-bg: rgba(56, 189, 248, 0.16);
+
+  /* High-contrast solid fills (> 5.0:1 with #ffffff ink even in dark mode) */
+  --solid-emerald: #047857;
+  --solid-amber: #b45309;
+  --solid-crimson: #b91c1c;
+  --solid-sky: #0369a1;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.56);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: contain;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background: var(--bg-page);
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--accent-sky);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 1000;
+  padding: 10px 16px;
+  background: var(--text-primary);
+  color: var(--bg-surface);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 12px;
+}
+
+#header-root {
+  min-height: var(--header-h);
+  background: var(--bg-surface);
+}
+
+#sim-root {
+  min-height: calc(100dvh - var(--header-h));
+  background: #0f172a;
+}
+
+/* ==========================================================================
+   Top Header Bar
+   ========================================================================== */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: var(--header-h);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+}
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.brand-sub {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.hdr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  min-width: 38px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.hdr-btn:hover {
+  background: var(--bg-control);
+  border-color: var(--border-strong);
+}
+
+.hdr-btn:active {
+  transform: translateY(1px);
+}
+
+.hdr-btn-primary {
+  background: var(--solid-emerald);
+  border-color: var(--solid-emerald);
+  color: #ffffff;
+}
+
+.hdr-btn-primary:hover {
+  filter: brightness(1.06);
+  background: var(--solid-emerald);
+}
+
+.hdr-btn-icon {
+  padding: 0;
+  width: 38px;
+}
+
+.hdr-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.hdr-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.hdr-avatar-fallback {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--solid-emerald);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   Multilingual Flag Dropdown Menu
+   ========================================================================== */
+
+.lang-dropdown {
+  position: relative;
+}
+
+.lang-trigger {
+  gap: 6px;
+  padding: 0 10px;
+}
+
+.flag-icon {
+  width: 20px;
+  height: 14px;
+  border-radius: 2px;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-block;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+}
+
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 176px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 5px;
+  z-index: 90;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lang-menu.open {
+  display: flex;
+}
+
+.lang-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.lang-option:hover,
+.lang-option:focus-visible {
+  background: var(--bg-control);
+}
+
+.lang-option[aria-selected='true'] {
+  background: var(--accent-emerald-bg);
+  color: var(--accent-emerald-ink);
+  font-weight: 700;
+}
+
+.lang-option-check {
+  margin-left: auto;
+  font-size: 0.85rem;
+}
+
+/* ==========================================================================
+   Main Driving Simulator Stage
+   ========================================================================== */
+
+.sim-stage {
+  position: relative;
+  width: 100%;
+  height: calc(100dvh - var(--header-h));
+  min-height: 540px;
+  display: flex;
+  flex-direction: column;
+  background: #0f172a;
+  overflow: hidden;
+}
+
+:fullscreen .sim-stage,
+.is-fullscreen .sim-stage {
+  height: calc(100dvh - var(--header-h));
+}
+
+:fullscreen .curriculum-section,
+:fullscreen .app-footer {
+  display: none;
+}
+
+.canvas-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 260px;
+  width: 100%;
+  overflow: hidden;
+  touch-action: none;
+}
+
+#sim-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* Floating Mission HUD (Top-Left of Canvas) */
+.hud-top-left {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 148px));
+  pointer-events: none;
+}
+
+.hud-card {
+  pointer-events: auto;
+  background: var(--bg-surface-glass);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 10px 12px;
+}
+
+.mission-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mission-title-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.mission-title-btn:hover {
+  text-decoration: underline;
+}
+
+.score-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-emerald-bg);
+  color: var(--accent-emerald-ink);
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.score-badge.warn {
+  background: var(--accent-amber-bg);
+  color: var(--accent-amber-ink);
+}
+
+.score-badge.danger {
+  background: var(--accent-crimson-bg);
+  color: var(--accent-crimson-ink);
+}
+
+.mission-obj {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.mission-meta-bar {
+  margin-top: 7px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.chip-btn:hover {
+  background: var(--bg-control);
+}
+
+.chip-btn.active {
+  background: var(--solid-emerald);
+  border-color: var(--solid-emerald);
+  color: #ffffff;
+}
+
+/* Interactive 7-Step Engine Start Checklist */
+.startup-card {
+  max-width: 340px;
+}
+
+.startup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.startup-title {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.startup-toggle-btn {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt);
+  border-radius: 6px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.startup-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.startup-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.startup-step:hover {
+  background: var(--bg-control);
+}
+
+.startup-step.done {
+  background: var(--accent-emerald-bg);
+  border-color: transparent;
+  color: var(--accent-emerald-ink);
+}
+
+.startup-step.next-focus {
+  border-color: var(--accent-amber);
+  background: var(--accent-amber-bg);
+  color: var(--accent-amber-ink);
+}
+
+.step-mark {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  flex-shrink: 0;
+}
+
+.startup-step.done .step-mark {
+  background: var(--solid-emerald);
+  border-color: var(--solid-emerald);
+  color: #ffffff;
+}
+
+/* Nearby Landmark / Walkaround Action Banner (Bottom-Center of Canvas) */
+.hud-bottom-banner {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  width: min(580px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.toast-pill {
+  pointer-events: auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-md);
+  background: var(--text-primary);
+  color: var(--bg-surface);
+  display: none;
+}
+
+.toast-pill.visible {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toast-pill.ok {
+  background: var(--solid-emerald);
+  color: #ffffff;
+}
+
+.toast-pill.warn {
+  background: var(--solid-amber);
+  color: #ffffff;
+}
+
+.toast-pill.deduct {
+  background: var(--solid-crimson);
+  color: #ffffff;
+}
+
+.landmark-bar {
+  pointer-events: auto;
+  background: var(--bg-surface-glass);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 8px 12px;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.landmark-bar.visible {
+  display: flex;
+}
+
+.landmark-text {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.landmark-bar .hdr-btn {
+  flex-shrink: 0;
+}
+
+.landmark-name {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.landmark-tip {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+/* Course Result Overlay */
+.result-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  background: rgba(15, 23, 42, 0.62);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.result-overlay.open {
+  display: flex;
+}
+
+.result-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 20px;
+  text-align: center;
+}
+
+.result-score {
+  font-family: var(--font-mono);
+  font-size: 2.6rem;
+  font-weight: 900;
+  line-height: 1.1;
+  margin: 8px 0;
+}
+
+.result-score.passed {
+  color: var(--accent-emerald);
+}
+
+.result-score.failed {
+  color: var(--accent-crimson);
+}
+
+.result-deductions {
+  list-style: none;
+  margin: 12px 0 16px;
+  padding: 0;
+  max-height: 130px;
+  overflow-y: auto;
+  text-align: left;
+  font-size: 0.8rem;
+}
+
+.result-deductions li {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--accent-crimson-bg);
+  color: var(--accent-crimson-ink);
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.result-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   Bottom Automotive Cockpit Control Deck
+   ========================================================================== */
+
+.cockpit-deck {
+  flex-shrink: 0;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(280px, 2fr) minmax(140px, 1fr);
+  align-items: center;
+  gap: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Left Zone: Steering / Walkpad */
+.steer-zone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  touch-action: none;
+}
+
+.steer-wheel-box {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--bg-surface-alt);
+  border: 2px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  cursor: grab;
+}
+
+.steer-wheel-box:active {
+  cursor: grabbing;
+}
+
+.steer-wheel-svg {
+  width: 66px;
+  height: 66px;
+  transition: transform 0.04s linear;
+  pointer-events: none;
+}
+
+.steer-pad-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+
+.steer-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.steer-btn {
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-alt);
+  font-size: 1.05rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.steer-btn:active,
+.steer-btn.pressed {
+  background: var(--solid-sky);
+  border-color: var(--solid-sky);
+  color: #ffffff;
+}
+
+.gyro-quick-btn {
+  min-height: 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.gyro-quick-btn.active {
+  background: var(--accent-emerald-bg);
+  border-color: var(--accent-emerald);
+  color: var(--accent-emerald-ink);
+}
+
+/* Walk D-Pad (shown in Walkaround Mode) */
+.walk-dpad {
+  display: none;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(2, 42px);
+  gap: 4px;
+  touch-action: none;
+}
+
+.walk-dpad.active {
+  display: grid;
+}
+
+.walk-dpad button {
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-alt);
+  font-weight: 800;
+  font-size: 1rem;
+  touch-action: none;
+}
+
+.walk-dpad button:active,
+.walk-dpad button.pressed {
+  background: var(--solid-sky);
+  color: #ffffff;
+}
+
+/* Center Zone: Instrument Cluster + Controls */
+.cluster-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cluster-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.speedo-box {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  min-width: 96px;
+  justify-content: center;
+}
+
+.speedo-val {
+  font-family: var(--font-mono);
+  font-size: 1.55rem;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.speedo-unit {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.gear-rack {
+  display: inline-flex;
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
+}
+
+.gear-btn {
+  min-width: 34px;
+  min-height: 36px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.gear-btn.active {
+  background: var(--text-primary);
+  color: var(--bg-surface);
+}
+
+.gear-btn.active.gear-r {
+  background: var(--solid-amber);
+  color: #ffffff;
+}
+
+.gear-btn.active.gear-d {
+  background: var(--solid-emerald);
+  color: #ffffff;
+}
+
+.ignition-btn {
+  min-height: 40px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-surface-alt);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ignition-led {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.ignition-btn.on {
+  border-color: var(--accent-emerald);
+  background: var(--accent-emerald-bg);
+  color: var(--accent-emerald-ink);
+}
+
+.ignition-btn.on .ignition-led {
+  background: var(--accent-emerald);
+}
+
+.pbrake-btn {
+  min-height: 40px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface-alt);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.pbrake-btn.engaged {
+  background: var(--accent-crimson-bg);
+  border-color: var(--accent-crimson);
+  color: var(--accent-crimson-ink);
+}
+
+.cluster-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.aux-btn {
+  min-height: 32px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt);
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.aux-btn:hover {
+  background: var(--bg-control);
+}
+
+.aux-btn.active {
+  background: var(--accent-amber-bg);
+  border-color: var(--accent-amber);
+  color: var(--accent-amber-ink);
+}
+
+.aux-btn.active-sky {
+  background: var(--accent-sky-bg);
+  border-color: var(--accent-sky);
+  color: var(--accent-sky);
+}
+
+/* Right Zone: Automotive Pedals */
+.pedal-zone {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  justify-self: end;
+  width: 100%;
+  max-width: 210px;
+  touch-action: none;
+}
+
+.pedal-btn {
+  min-height: 78px;
+  border-radius: 10px;
+  border: 2px solid var(--border-strong);
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  touch-action: none;
+  transition: transform 0.08s ease;
+}
+
+.pedal-brake {
+  background: var(--accent-crimson-bg);
+  border-color: var(--accent-crimson);
+  color: var(--accent-crimson-ink);
+}
+
+.pedal-brake:active,
+.pedal-brake.pressed {
+  background: var(--solid-crimson);
+  color: #ffffff;
+  transform: scale(0.97);
+}
+
+.pedal-accel {
+  background: var(--accent-emerald-bg);
+  border-color: var(--accent-emerald);
+  color: var(--accent-emerald-ink);
+}
+
+.pedal-accel:active,
+.pedal-accel.pressed {
+  background: var(--solid-emerald);
+  color: #ffffff;
+  transform: scale(0.97);
+}
+
+/* ==========================================================================
+   Modal Dialogs (Courses, Garage, Gyro, Account)
+   ========================================================================== */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(15, 23, 42, 0.56);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-panel {
+  width: 100%;
+  max-width: 640px;
+  max-height: min(86dvh, 720px);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.modal-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt);
+  font-size: 1.1rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+}
+
+.select-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-surface-alt);
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.select-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-control);
+}
+
+.select-card.selected {
+  border-color: var(--accent-emerald);
+  background: var(--accent-emerald-bg);
+}
+
+.select-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.select-card-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.pill-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-control);
+  color: var(--text-secondary);
+}
+
+.pill-tag.cleared {
+  background: var(--solid-emerald);
+  color: #ffffff;
+}
+
+.select-card-desc {
+  margin: 0;
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.spec-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.73rem;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+/* Gyro Meter */
+.gyro-level-track {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--bg-control);
+  overflow: hidden;
+}
+
+.gyro-level-center {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--text-muted);
+}
+
+.gyro-level-dot {
+  position: absolute;
+  top: 1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-emerald);
+  transform: translateX(-50%);
+  left: 50%;
+}
+
+.slider-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.slider-field input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent-emerald);
+}
+
+/* Profile Records Grid */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stat-box {
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  text-align: center;
+}
+
+.stat-num {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: var(--accent-emerald);
+}
+
+.stat-lbl {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.google-btn-slot {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   Below-the-Fold Semantic Curriculum, Specs & FAQ (SEO / AEO / GEO / LLMO)
+   ========================================================================== */
+
+.curriculum-section {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 40px 20px 32px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 950px;
+}
+
+.curriculum-section h2 {
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  margin: 0 0 10px;
+}
+
+.curriculum-lead {
+  font-size: 0.96rem;
+  color: var(--text-secondary);
+  max-width: 78ch;
+  margin: 0 0 28px;
+}
+
+.guide-block {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.guide-block h3 {
+  margin: 0 0 12px;
+  font-size: 1.08rem;
+  font-weight: 800;
+}
+
+.guide-ol {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+
+.guide-ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.spec-table th,
+.spec-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.spec-table th {
+  font-weight: 800;
+  color: var(--text-primary);
+  background: var(--bg-surface-alt);
+}
+
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.faq-item {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  background: var(--bg-surface-alt);
+}
+
+.faq-item summary {
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.faq-item p {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.app-footer {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  padding: 18px 20px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.footer-links {
+  margin-top: 6px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.footer-links a {
+  color: var(--accent-sky);
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   Responsive Mobile, Tablet & Landscape Smartphone Breakpoints
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .brand-sub,
+  .hide-md {
+    display: none;
+  }
+
+  .cockpit-deck {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      'cluster cluster'
+      'steer pedals';
+    gap: 8px;
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .cluster-zone {
+    grid-area: cluster;
+  }
+
+  .steer-zone {
+    grid-area: steer;
+  }
+
+  .pedal-zone {
+    grid-area: pedals;
+    max-width: none;
+  }
+
+  .pedal-btn {
+    min-height: 68px;
+  }
+
+  .steer-wheel-box {
+    width: 66px;
+    height: 66px;
+  }
+
+  .steer-wheel-svg {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-header {
+    padding: 0 8px;
+    gap: 4px;
+  }
+
+  .hdr-btn {
+    padding: 0 7px;
+    min-width: 36px;
+    min-height: 36px;
+    font-size: 0.78rem;
+  }
+
+  .hide-sm {
+    display: none;
+  }
+
+  .hud-top-left {
+    max-width: calc(100vw - 20px);
+  }
+
+  .startup-list {
+    max-height: 165px;
+    overflow-y: auto;
+  }
+}
+
+/* Landscape smartphone optimization (e.g. 844x390 / 667x375 for gyro driving & fullscreen PWA) */
+@media (max-height: 520px) {
+  :root {
+    --header-h: 44px;
+  }
+
+  .sim-stage,
+  #sim-root {
+    min-height: 0;
+    height: calc(100dvh - var(--header-h));
+  }
+
+  .canvas-wrap {
+    min-height: 150px;
+  }
+
+  .cockpit-deck {
+    grid-template-columns: minmax(140px, 1fr) minmax(240px, 2fr) minmax(130px, 1fr);
+    grid-template-areas: none;
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+
+  .cluster-zone,
+  .steer-zone,
+  .pedal-zone {
+    grid-area: auto;
+  }
+
+  .pedal-btn {
+    min-height: 50px;
+    font-size: 0.74rem;
+  }
+
+  .steer-wheel-box {
+    width: 52px;
+    height: 52px;
+  }
+
+  .steer-wheel-svg {
+    width: 44px;
+    height: 44px;
+  }
+
+  .steer-btn {
+    min-height: 34px;
+  }
+
+  .cluster-bottom {
+    display: none;
+  }
+
+  .startup-list {
+    max-height: 92px;
+    overflow-y: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

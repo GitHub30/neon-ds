@@ -1,0 +1,26 @@
+# NEON DS — Modern Japanese Driving School Simulator
+
+> Interactive fullscreen PWA driving school training application (自動車教習シミュレーター) that teaches real Japanese driver's license stage-1 skills: boarding and engine start procedures, S-curve, 90-degree crank, hill start, railroad crossing, direction change / parallel parking, and full driving school campus exploration (both driving and walking on foot).
+
+- **Live URL**: https://github30.github.io/neon-ds/
+- **Full Documentation for LLMs**: https://github30.github.io/neon-ds/llms-full.txt
+- **Supported Languages**: Japanese (日本語), English, Chinese Simplified (中文), Korean (한국어), Vietnamese (Tiếng Việt)
+- **Platform**: Fullscreen Progressive Web App (PWA) with offline support, smartphone gyroscope steering, touch controls, and desktop keyboard controls.
+- **Authentication**: Google One Tap (Google Identity Services) for syncing lesson records and badges locally per profile.
+
+## Core Training Lessons
+
+- [Engine Start & Pre-Drive Checklist](https://github30.github.io/neon-ds/?lesson=engine-start): 7-step Japanese driving school boarding sequence (door lock, seat/mirror adjustment, seatbelt, brake interlock, P-gear verification, engine/HV READY ignition, parking brake release & D-shift).
+- [S-Curve Course (S字コース)](https://github30.github.io/neon-ds/?lesson=s-curve): Twin curved narrow corridor with curb drop-off (脱輪) detection and real-time wheel-path projection.
+- [Crank Course (クランク)](https://github30.github.io/neon-ds/?lesson=crank): Consecutive 90-degree right-angle turns teaching inner-wheel difference (内輪差) and outer-edge positioning.
+- [Hill Start & Railroad Crossing (坂道発進・踏切)](https://github30.github.io/neon-ds/?lesson=hill-crossing): Grade-induced rollback physics on an incline plus mandatory stop and left/right safety verification at a gated railway crossing.
+- [Direction Change & Parking (方向変換・駐車)](https://github30.github.io/neon-ds/?lesson=parking): Reverse bay entry and parallel parking maneuver practice.
+- [Campus Free Exploration (教習所内探索)](https://github30.github.io/neon-ds/?lesson=free-roam): Drive freely or exit the vehicle to walk around the school building, course markers, traffic signals, and vehicle paddock to inspect signs and board any parked vehicle.
+
+## Selectable Vehicles
+
+- **Toyota Prius (Hybrid HV)**: 4.60m × 1.78m, 2.75m wheelbase, silent HV READY chime, regenerative feel.
+- **Driving School Sedan (AT 教習車)**: 4.55m × 1.72m, 2.70m wheelbase, roof training sign, balanced handling.
+- **Kei Car (軽自動車)**: 3.39m × 1.47m, 2.40m wheelbase, tightest turning radius for narrow courses.
+- **SUV (4WD)**: 4.75m × 1.88m, 2.85m wheelbase, wider track and heavier braking profile.
+- **Large Truck (大型トラック)**: 7.40m × 2.35m, 4.20m wheelbase, diesel audio & air-brake hiss, pronounced inner-wheel off-tracking (内輪差).

@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:github30.github.io:neon-ds:curriculum",
+      "displayName": "NEON DS Driving School Curriculum & Simulator Reference",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "url": "https://github30.github.io/neon-ds/llms-full.txt",
+      "representativeQueries": [
+        "How to start a Toyota Prius or automatic car engine step by step in a Japanese driving school",
+        "Tips for navigating S-curve and 90-degree crank courses with a large truck or passenger car",
+        "Interactive fullscreen PWA driving school simulator with smartphone gyro steering"
+      ]
+    }
+  ]
+}

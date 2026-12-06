@@ -1,0 +1,78 @@
+{
+  "id": "./",
+  "name": "NEON DS — 自動車教習シミュレーター | Driving School",
+  "short_name": "NEON DS",
+  "description": "車に乗ってエンジンのかけ方からS字・クランク・坂道発進・踏切・方向変換駐車・教習所内探索まで練習できるフルスクリーンPWA自動車教習アプリ。プリウスや大型トラック対応、スマホジャイロ操舵対応。",
+  "lang": "ja",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "categories": ["education", "games", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./icons/screenshot-wide.jpg",
+      "sizes": "960x504",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "NEON DS Driving School Campus — S-Curve, Crank, Prius & Large Truck"
+    },
+    {
+      "src": "./icons/screenshot-narrow.jpg",
+      "sizes": "540x960",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "NEON DS Mobile Fullscreen Driving School & Gyro Steering"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "エンジン始動教習 / Engine Start",
+      "short_name": "Engine Start",
+      "url": "./?lesson=engine-start",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "S字コース / S-Curve",
+      "short_name": "S-Curve",
+      "url": "./?lesson=s-curve",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "クランク / Crank",
+      "short_name": "Crank",
+      "url": "./?lesson=crank",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "教習所内探索 / Explore Campus",
+      "short_name": "Explore",
+      "url": "./?lesson=free-roam",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

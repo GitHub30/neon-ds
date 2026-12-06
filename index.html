@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ja" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>NEON DS — 自動車教習シミュレーター | エンジン始動・S字・クランク・教習所探索</title>
+    <meta
+      name="description"
+      content="車に乗ってエンジンのかけ方からS字・クランク・坂道発進・踏切・駐車・教習所内探索まで練習できる自動車教習アプリ。プリウスや大型トラック対応、スマホジャイロ操舵、Google One Tap、フルスクリーンPWA対応。"
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="author" content="NEON DS Driving School" />
+    <meta name="theme-color" content="#f8fafc" />
+    <meta name="color-scheme" content="light dark" />
+
+    <!-- Canonical & Language Metadata (SEO / GEO / Internationalization) -->
+    <link rel="canonical" href="https://github30.github.io/neon-ds/" />
+    <link rel="alternate" hreflang="ja" href="https://github30.github.io/neon-ds/" />
+    <link rel="alternate" hreflang="x-default" href="https://github30.github.io/neon-ds/" />
+    <link rel="alternate" type="text/markdown" href="./llms.txt" title="LLM Documentation (llms.txt)" />
+    <link rel="ard" href="./.well-known/ard.json" type="application/ai-catalog+json" />
+
+    <!-- Fullscreen PWA Manifest & Icons -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="NEON DS" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- Open Graph Protocol (OGP) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NEON DS Driving School" />
+    <meta property="og:url" content="https://github30.github.io/neon-ds/" />
+    <meta property="og:title" content="NEON DS — 自動車教習シミュレーター | エンジン始動・S字・クランク・教習所探索" />
+    <meta
+      property="og:description"
+      content="エンジン始動7ステップからS字・クランク・坂道発進・踏切・駐車・教習所内徒歩＆運転探索まで。プリウスや大型トラック対応、スマホジャイロ操舵、フルスクリーンPWA。"
+    />
+    <meta property="og:image" content="https://github30.github.io/neon-ds/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="NEON DS 自動車教習所コースマップ：S字コースを走行するプリウスと外周路の大型トラック、踏切、教習所校舎"
+    />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_CN" />
+    <meta property="og:locale:alternate" content="ko_KR" />
+    <meta property="og:locale:alternate" content="vi_VN" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="NEON DS — 自動車教習シミュレーター" />
+    <meta
+      name="twitter:description"
+      content="エンジン始動・S字・クランク・教習所探索をブラウザとスマホジャイロで練習。プリウス＆大型トラック対応のフルスクリーンPWA。"
+    />
+    <meta name="twitter:image" content="https://github30.github.io/neon-ds/og-image.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="NEON DS Driving School Simulator showing S-curve, crank, Prius, and Large Truck"
+    />
+
+    <!-- Structured Data (JSON-LD @graph for SEO / AIO / AEO / GEO / LLMO) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "@id": "https://github30.github.io/neon-ds/#app",
+            "name": "NEON DS — 自動車教習シミュレーター",
+            "alternateName": ["NEON DS Driving School Simulator", "ネオン自動車教習所アプリ"],
+            "url": "https://github30.github.io/neon-ds/",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web, iOS, Android, Windows, macOS",
+            "browserRequirements": "Requires HTML5 Canvas and JavaScript",
+            "inLanguage": ["ja", "en", "zh-CN", "ko", "vi"],
+            "description": "車に乗ってエンジンのかけ方からS字・クランク・坂道発進・踏切・方向変換駐車・教習所内探索（運転＆徒歩）まで練習できるフルスクリーンPWA自動車教習アプリ。プリウスや大型トラックなど5車種切替とスマホジャイロ操舵に対応。",
+            "image": "https://github30.github.io/neon-ds/og-image.jpg",
+            "screenshot": "https://github30.github.io/neon-ds/icons/screenshot-wide.jpg",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "JPY"
+            },
+            "featureList": [
+              "7-step boarding and engine start checklist with brake and P-gear interlock",
+              "S-Curve and 90-degree Crank courses with real Ackermann inner-wheel off-tracking",
+              "Hill start rollback physics and gated railroad crossing practice",
+              "Walkaround campus exploration and vehicle boarding at the paddock",
+              "5 selectable vehicles: Toyota Prius HV, Driving School Sedan, Kei Car, SUV, Large 10t Truck",
+              "Smartphone gyroscope steering with portrait/landscape adaptation and calibration",
+              "Google One Tap learner profile sign-in",
+              "Fullscreen offline-capable Progressive Web App (PWA)",
+              "Light Mode (day) and Dark Mode (night driving with headlights)",
+              "Multilingual UI: Japanese, English, Chinese, Korean, Vietnamese"
+            ]
+          },
+          {
+            "@type": "Course",
+            "@id": "https://github30.github.io/neon-ds/#curriculum",
+            "name": "自動車教習所 第一段階・場内技能イメージトレーニングコース",
+            "description": "乗車とエンジン始動、S字、クランク、坂道発進、踏切通過、方向変換駐車、所内探索の6コースを100点減点方式で学ぶインタラクティブ教習カリキュラム。",
+            "provider": {
+              "@type": "Organization",
+              "name": "NEON DS Driving School",
+              "url": "https://github30.github.io/neon-ds/"
+            },
+            "inLanguage": ["ja", "en", "zh-CN", "ko", "vi"],
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "category": "Free",
+              "price": "0",
+              "priceCurrency": "JPY"
+            },
+            "hasCourseInstance": {
+              "@type": "CourseInstance",
+              "courseMode": "online",
+              "courseWorkload": "PT30M"
+            }
+          },
+          {
+            "@type": "HowTo",
+            "@id": "https://github30.github.io/neon-ds/#howto-engine-start",
+            "name": "教習車・プリウスの正しい乗車とエンジンのかけ方（7ステップ）",
+            "description": "日本の自動車教習所で学ぶ安全な乗車からエンジン始動・発進までの正規手順。",
+            "totalTime": "PT2M",
+            "step": [
+              { "@type": "HowToStep", "position": 1, "name": "ドアを閉めて施錠する", "text": "周囲の安全を確認して乗車し、ドアを確実に閉めてロックします。" },
+              { "@type": "HowToStep", "position": 2, "name": "座席位置とミラーを調整する", "text": "ブレーキペダルを奥まで踏み込めるシート位置と、後方視界が確保できるミラー角度に調整します。" },
+              { "@type": "HowToStep", "position": 3, "name": "シートベルトを装着する", "text": "3点式シートベルトをねじれのないよう確実にバックルへ差し込みます。" },
+              { "@type": "HowToStep", "position": 4, "name": "ブレーキペダルを踏み込む", "text": "右足でフットブレーキをしっかり踏み続けます（安全インターロック解除）。" },
+              { "@type": "HowToStep", "position": 5, "name": "シフトが「P」にあることを確認する", "text": "チェンジレバーがパーキング（P）レンジに入っていることを確認します。" },
+              { "@type": "HowToStep", "position": 6, "name": "POWER / ENGINE START ボタンを押す", "text": "ブレーキを踏んだまま始動スイッチを押します。プリウスはREADY表示、エンジン車はアイドリングが始まります。" },
+              { "@type": "HowToStep", "position": 7, "name": "サイドブレーキ解除と「D」レンジ発進", "text": "パーキングブレーキを解除し、シフトをDへ入れ、合図と安全確認後にゆっくり発進します。" }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://github30.github.io/neon-ds/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "AT車やプリウスの正しいエンジンのかけ方は？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "ドア施錠・座席とミラー調整・シートベルト装着のあと、ブレーキペダルをしっかり踏み込み、シフトが「P」であることを確認してPOWER/ENGINE STARTボタンを押します。プリウスは静かに「READY」表示で始動完了です。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "S字コースやクランクで脱輪しないコツは何ですか？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "時速5〜10kmの極低速を保ち、曲がる前に車体を外側へ寄せておくことが重要です。特に大型トラックはホイールベースが長く内輪差が大きいため、内輪差ガイドを表示しながら大回りを練習できます。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "スマートフォンを傾けてジャイロ操舵で運転できますか？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "はい。DeviceOrientationEventによるジャイロ操舵に対応しており、端末を左右に傾けるだけでハンドル操作ができます。水平ゼロ点補正や感度・中央あそびの調整にも対応しています。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "車から降りて教習所内を探検することはできますか？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "はい。完全停車後に「車を降りて探索」を押すと徒歩探索モードになり、校舎やS字・クランクを見学したり、パドックに停まっているプリウスや大型トラックに近づいて乗り換えられます。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "フルスクリーンPWAやオフライン動作に対応していますか？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "はい。display: fullscreenのPWAマニフェストとService Workerを備えており、ホーム画面に追加すると全画面アプリとしてオフラインでも練習できます。"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
+    <!-- Zero-FOUC Theme Initialization -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('neon-ds-theme');
+          if (t !== 'light' && t !== 'dark') {
+            t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          document.documentElement.setAttribute('data-theme', t);
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', t === 'dark' ? '#0f172a' : '#f8fafc');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#simulator-stage" id="skip-link">シミュレーターへスキップ</a>
+    <div id="header-root"></div>
+    <main>
+      <div id="sim-root"></div>
+      <section class="curriculum-section" id="curriculum-guide" aria-labelledby="guide-main-heading">
+        <h2 id="guide-main-heading">自動車教習カリキュラム &amp; 操作ガイド</h2>
+        <p class="curriculum-lead">
+          NEON DS は、日本の自動車教習所における第一段階・場内教習（乗車・エンジン始動、S字、クランク、坂道発進、踏切、駐車、所内探索）をブラウザとスマホで安全に反復練習できるフルスクリーンPWAシミュレーターです。
+        </p>
+
+        <article class="guide-block">
+          <h3>正しい乗車・エンジン始動の7ステップ</h3>
+          <ol class="guide-ol">
+            <li>1. ドアを閉めて施錠する</li>
+            <li>2. 座席位置とミラーを調整する</li>
+            <li>3. シートベルトを装着する</li>
+            <li>4. ブレーキペダルを踏み込む（長押し/ON）</li>
+            <li>5. シフトレバーが「P」にあることを確認</li>
+            <li>6. POWER / ENGINE START ボタンを押す</li>
+            <li>7. サイドブレーキを解除し「D」に入れて発進</li>
+          </ol>
+        </article>
+
+        <article class="guide-block">
+          <h3>収録コース一覧と合格のコツ</h3>
+          <ul class="guide-ul">
+            <li><strong>1. 乗車とエンジン始動</strong>: 乗車確認・シート調整・ベルト装着・ブレーキ確認からエンジン始動、安全発進までを体得します。</li>
+            <li><strong>2. S字コース</strong>: 連続する左右のカーブを脱輪・接触せずに低速で駆け抜けます。内輪差を意識しましょう。</li>
+            <li><strong>3. クランクコース</strong>: 連続する90度の直角コーナー。車両の大きさと内輪差に応じた大回り・切り返しが鍵です。</li>
+            <li><strong>4. 坂道発進・踏切通過</strong>: 坂道での一時停止と後退しない発進、さらに踏切での一時停止と左右安全確認を練習します。</li>
+            <li><strong>5. 方向変換・駐車</strong>: ギアを「R」に入れて車庫枠内へ正確に収めます。後退時のハンドル操作を習得しましょう。</li>
+            <li><strong>6. 教習所内フリー探索</strong>: 運転でも徒歩でも教習所内を自由に探索！全11箇所の設備を見学し、パドックで好きな車種に乗り換えられます。</li>
+          </ul>
+        </article>
+
+        <article class="guide-block">
+          <h3>対応車種と内輪差の比較</h3>
+          <div class="table-scroll">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>車種</th>
+                  <th>パワートレイン</th>
+                  <th>全長</th>
+                  <th>全幅</th>
+                  <th>ホイールベース</th>
+                  <th>最小回転半径</th>
+                  <th>内輪差</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>トヨタ プリウス (HV)</strong></td><td>HV / EV READY</td><td>4.60 m</td><td>1.78 m</td><td>2.75 m</td><td>5.1 m</td><td>中</td></tr>
+                <tr><td><strong>教習車セダン (AT)</strong></td><td>ガソリン AT</td><td>4.55 m</td><td>1.72 m</td><td>2.70 m</td><td>4.9 m</td><td>中</td></tr>
+                <tr><td><strong>軽自動車コンパクト</strong></td><td>660cc AT</td><td>3.39 m</td><td>1.47 m</td><td>2.40 m</td><td>4.3 m</td><td>小</td></tr>
+                <tr><td><strong>ミドル SUV (4WD)</strong></td><td>2.5L AWD</td><td>4.75 m</td><td>1.88 m</td><td>2.85 m</td><td>5.5 m</td><td>中</td></tr>
+                <tr><td><strong>大型トラック (10t)</strong></td><td>ディーゼル / エアブレーキ</td><td>7.40 m</td><td>2.35 m</td><td>4.20 m</td><td>6.4 m</td><td>特大</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="guide-block">
+          <h3>操作方法（スマホジャイロ / タッチ / キーボード）</h3>
+          <ul class="guide-ul">
+            <li>スマホ・ジャイロ: 「ジャイロ操舵 ON」を押して端末を左右に傾けるだけでハンドル操作（縦横自動対応・ゼロ点補正付き）。</li>
+            <li>タッチ操作: 画面下のペダル・ステアリングボタン・シフトレバー・エンジンボタンを直接タップ。</li>
+            <li>キーボード: W/↑ アクセル、S/↓ ブレーキ、A/D・←/→ ハンドル、E エンジン始動、1〜4 シフト(P/R/N/D)、Space サイドブレーキ、Z/X ウインカー、C ハザード、L ライト、H クラクション、K 左右安全確認、B シートベルト、F 乗降（徒歩探索）、V 視点切替。</li>
+          </ul>
+        </article>
+
+        <article class="guide-block">
+          <h3>よくある質問（FAQ）</h3>
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>AT車やプリウスの正しいエンジンのかけ方は？</summary>
+              <p>ドア施錠・座席とミラー調整・シートベルト装着のあと、ブレーキペダルをしっかり踏み込み、シフトが「P」であることを確認してPOWER/ENGINE STARTボタンを押します。プリウスは「READY」表示で始動完了です。</p>
+            </details>
+            <details class="faq-item">
+              <summary>S字コースやクランクで脱輪しないコツは何ですか？</summary>
+              <p>時速5〜10kmの極低速を保ち、曲がる前に車体を外側へ寄せておくことが重要です。特に大型トラックはホイールベースが長く内輪差が大きいため、内輪差ガイドを表示しながら早めの大回りを練習できます。</p>
+            </details>
+            <details class="faq-item">
+              <summary>スマートフォンを傾けて運転できますか？</summary>
+              <p>はい。DeviceOrientationEventによるジャイロ操舵に対応しています。画面内の「ジャイロ操舵 ON」ボタンからセンサーを有効化し、水平ゼロ点補正と感度調整を行えます。</p>
+            </details>
+            <details class="faq-item">
+              <summary>車から降りて教習所内を探検することはできますか？</summary>
+              <p>はい。完全停車後に「車を降りて探索」（またはFキー）を押すと徒歩探索モードになり、校舎・S字・クランク・踏切を見学したり、パドックに停まっているプリウスや大型トラックに近づいて乗り換えられます。</p>
+            </details>
+            <details class="faq-item">
+              <summary>オフラインやフルスクリーンアプリとして使えますか？</summary>
+              <p>はい。フルスクリーンPWA対応のため、スマートフォンのホーム画面やPCへインストールすると全画面アプリとして起動し、オフライン環境でも練習できます。</p>
+            </details>
+          </div>
+        </article>
+      </section>
+    </main>
+    <footer class="app-footer" id="footer-root">
+      <div id="footer-note">NEON DS Driving School Simulator — 教育・教習イメージトレーニング用シミュレーター</div>
+      <div class="footer-links">
+        <a href="./llms.txt">llms.txt</a>
+        <a href="./llms-full.txt">llms-full.txt</a>
+        <a href="./manifest.webmanifest">PWA Manifest</a>
+        <a href="./sitemap.xml">Sitemap</a>
+      </div>
+    </footer>
+    <div id="modal-root"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
