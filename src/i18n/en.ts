@@ -48,9 +48,16 @@ export const en: TranslationSchema = {
     label: 'View',
     headingUp: 'Chase 3D',
     cockpit: 'Cockpit 3D',
+    cabin: 'Cabin Wide 3D',
     northUp: 'Aerial 3D',
     overview: 'Campus 3D',
-    wheelGuide: 'Wheel-Path Guide'
+    wheelGuide: 'Wheel-Path Guide',
+    interiorBtn: 'Interior',
+    exteriorBtn: 'Exterior',
+    glanceLeft: 'Look L',
+    glanceCenter: 'Front',
+    glanceRight: 'Look R',
+    glanceBack: 'Rear'
   },
   cockpit: {
     mainControls: 'Main controls',

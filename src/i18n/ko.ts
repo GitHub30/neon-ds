@@ -48,9 +48,16 @@ export const ko: TranslationSchema = {
     label: '시점',
     headingUp: '추적 3D',
     cockpit: '운전석 3D',
+    cabin: '실내 광각 3D',
     northUp: '부감 3D',
     overview: '전체 3D',
-    wheelGuide: '내륜차 가이드'
+    wheelGuide: '내륜차 가이드',
+    interiorBtn: '실내 시점',
+    exteriorBtn: '실외 시점',
+    glanceLeft: '좌측',
+    glanceCenter: '정면',
+    glanceRight: '우측',
+    glanceBack: '후방'
   },
   cockpit: {
     mainControls: '메인 메뉴',

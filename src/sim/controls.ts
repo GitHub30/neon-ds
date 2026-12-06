@@ -335,6 +335,18 @@ export class InputManager {
       case 'KeyV':
         this.onKeyAction?.('cycleCamera');
         break;
+      case 'KeyI':
+        this.onKeyAction?.('toggleInterior');
+        break;
+      case 'KeyQ':
+        this.onKeyAction?.('glanceLeft');
+        break;
+      case 'KeyR':
+        this.onKeyAction?.('glanceRight');
+        break;
+      case 'KeyG':
+        this.onKeyAction?.('glanceBack');
+        break;
       case 'KeyK':
         this.onKeyAction?.('lookLR');
         break;

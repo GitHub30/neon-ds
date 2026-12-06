@@ -4,7 +4,7 @@ Canonical URL: https://github30.github.io/neon-ds/
 
 ## Overview
 
-NEON DS (ネオン自動車教習所シミュレーター) is a browser-based, installable Fullscreen Progressive Web App powered by a photorealistic Three.js WebGL2 PBR 3D engine (with automatic 2D Canvas fallback) and 4 camera perspectives (3D chase, 1st-person RHD driver cockpit, top-down, and campus overview), designed to help learner drivers practice Japanese driving school (自動車教習所・第一段階場内教習) fundamentals safely before or between real behind-the-wheel lessons.
+NEON DS (ネオン自動車教習所シミュレーター) is a browser-based, installable Fullscreen Progressive Web App powered by a photorealistic Three.js WebGL2 PBR 3D engine (with automatic 2D Canvas fallback) and 5 camera perspectives (3D chase, 1st-person RHD driver cockpit, wide panoramic cabin, top-down, and campus overview) with live optical rearview/side mirrors, real-time TFT gauge cluster, automatic reverse backup camera, and head-turn glance controls, designed to help learner drivers practice Japanese driving school (自動車教習所・第一段階場内教習) fundamentals safely before or between real behind-the-wheel lessons.
 
 ## Step-by-Step Engine Start Procedure (乗車からエンジン始動・発進まで)
 
@@ -54,7 +54,7 @@ In Japanese driving schools, learners must follow a strict safety sequence befor
 
 - **Smartphone Gyroscope**: Uses `DeviceOrientationEvent` (with iOS permission flow, portrait/landscape orientation detection, zero-point calibration, adjustable sensitivity & deadzone).
 - **Touch Controls**: On-screen interactive steering wheel / left-right steering pads, accelerator and brake pedals, gear shifter, turn signals, engine button, and walkaround joystick.
-- **Keyboard**: `W/↑` Accelerator, `S/↓` Brake, `A/D` or `←/→` Steer, `E` Engine Start/Stop, `P` or `Space` Parking Brake, `1/2/3/4` Gear P/R/N/D, `Z/X` Left/Right Blinker, `C` Hazard, `L` Headlights, `H` Horn, `K` Look L/R Safety Check, `B` Seatbelt, `F` Enter/Exit Car (Walkaround Mode), `V` Camera Mode.
+- **Keyboard**: `W/↑` Accelerator, `S/↓` Brake, `A/D` or `←/→` Steer, `E` Engine Start/Stop, `P` or `Space` Parking Brake, `1/2/3/4` Gear P/R/N/D, `Z/X` Left/Right Blinker, `C` Hazard, `L` Headlights, `H` Horn, `K` Look L/R Safety Check, `B` Seatbelt, `F` Enter/Exit Car (Walkaround Mode), `I` Toggle In-Car View, `Q/R/G` Glance Left/Right/Back, `V` Cycle Camera Mode.
 
 ## Scoring System (Japanese Driving School Deduction Method — 減点方式)
 

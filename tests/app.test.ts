@@ -24,7 +24,7 @@ import {
 } from '../src/sim/lessons';
 import { GOOGLE_OAUTH_CLIENT_ID, loadStoredUser, parseGoogleIdToken } from '../src/auth/googleOneTap';
 import { loadProgress } from '../src/ui/storage';
-import { escapeHtml } from '../src/ui/templates';
+import { escapeHtml, renderSimulatorHtml } from '../src/ui/templates';
 
 const ROOT = resolve(__dirname, '..');
 
@@ -538,6 +538,44 @@ describe('SEO, OGP, JSON-LD, PWA & Secret Hygiene', () => {
       const content = readFileSync(file, 'utf8');
       expect(content, `Unexpected secret token in ${file}`).not.toMatch(/cfk_[A-Za-z0-9]{10,}/);
       expect(content, `Unexpected Cloudflare key reference in ${file}`).not.toContain('CLOUDFLARE_GLOBAL_API_KEY');
+    }
+  });
+
+  it('renders 1-tap interior view controls and localized head-turn toolbar across all 5 languages', async () => {
+    const campus = createCampusMap();
+    for (const lang of LANG_ORDER) {
+      const dict = await ensureLangLoaded(lang);
+      expect(dict.camera.cabin.length).toBeGreaterThan(0);
+      expect(dict.camera.interiorBtn.length).toBeGreaterThan(0);
+      expect(dict.camera.exteriorBtn.length).toBeGreaterThan(0);
+      expect(dict.camera.glanceLeft.length).toBeGreaterThan(0);
+      expect(dict.camera.glanceCenter.length).toBeGreaterThan(0);
+      expect(dict.camera.glanceRight.length).toBeGreaterThan(0);
+      expect(dict.camera.glanceBack.length).toBeGreaterThan(0);
+
+      const html = renderSimulatorHtml({
+        lang,
+        theme: 'light',
+        muted: false,
+        isFullscreen: false,
+        canInstallPwa: false,
+        user: null,
+        activeLesson: 'engine-start',
+        activeVehicle: 'prius',
+        campus,
+        progress: { bestScores: {}, clearedLessons: [], discoveredLandmarks: [], lastVehicle: 'prius' }
+      });
+      expect(html).toContain('id="btn-interior-view"');
+      expect(html).toContain('id="btn-dock-interior"');
+      expect(html).toContain('id="interior-hud-bar"');
+      expect(html).toContain('data-set-cam="cockpit"');
+      expect(html).toContain('data-set-cam="cabin"');
+      expect(html).toContain('data-glance="left"');
+      expect(html).toContain('data-glance="center"');
+      expect(html).toContain('data-glance="right"');
+      expect(html).toContain('data-glance="back"');
+      expect(html).toContain('id="btn-interior-exit"');
+      expect(html).toContain(escapeHtml(dict.camera.cabin));
     }
   });
 });

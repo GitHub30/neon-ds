@@ -48,9 +48,16 @@ export const ja: TranslationSchema = {
     label: '視点',
     headingUp: '後方 3D',
     cockpit: '運転席 3D',
+    cabin: '車内広角 3D',
     northUp: '俯瞰 3D',
     overview: '全体 3D',
-    wheelGuide: '内輪差ガイド'
+    wheelGuide: '内輪差ガイド',
+    interiorBtn: '車内視点',
+    exteriorBtn: '車外視点',
+    glanceLeft: '左確認',
+    glanceCenter: '正面',
+    glanceRight: '右確認',
+    glanceBack: '後方目視'
   },
   cockpit: {
     mainControls: 'メインメニュー',

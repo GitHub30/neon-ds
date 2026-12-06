@@ -48,9 +48,16 @@ export const zh: TranslationSchema = {
     label: '视角',
     headingUp: '追尾 3D',
     cockpit: '驾驶室 3D',
+    cabin: '车内广角 3D',
     northUp: '俯视 3D',
     overview: '全景 3D',
-    wheelGuide: '内轮差轨迹'
+    wheelGuide: '内轮差轨迹',
+    interiorBtn: '车内视角',
+    exteriorBtn: '车外视角',
+    glanceLeft: '看左',
+    glanceCenter: '正前',
+    glanceRight: '看右',
+    glanceBack: '回头看'
   },
   cockpit: {
     mainControls: '主菜单控制',

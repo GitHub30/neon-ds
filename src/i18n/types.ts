@@ -70,9 +70,16 @@ export interface TranslationSchema {
     label: string;
     headingUp: string;
     cockpit: string;
+    cabin: string;
     northUp: string;
     overview: string;
     wheelGuide: string;
+    interiorBtn: string;
+    exteriorBtn: string;
+    glanceLeft: string;
+    glanceCenter: string;
+    glanceRight: string;
+    glanceBack: string;
   };
   cockpit: {
     mainControls: string;

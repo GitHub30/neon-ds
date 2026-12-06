@@ -5,7 +5,9 @@ import { predictWheelPaths, type VehicleState, type WalkerState } from './physic
 import { VEHICLES, VEHICLE_ORDER, type VehicleSpec } from './vehicles';
 import type { VehicleId } from '../i18n/types';
 
-export type CameraMode = 'heading-up' | 'cockpit' | 'north-up' | 'overview';
+export type CameraMode = 'heading-up' | 'cockpit' | 'cabin' | 'north-up' | 'overview';
+
+export type InteriorGlance = 'center' | 'left' | 'right' | 'back';
 
 export interface RenderOptions {
   campus: CampusMap;
@@ -19,6 +21,8 @@ export interface RenderOptions {
   showWheelGuide: boolean;
   timeSec: number;
   nearbyBoardVehicle: VehicleId | null;
+  interiorGlance?: InteriorGlance;
+  lookLRAnimAtSec?: number;
 }
 
 interface Palette {
@@ -160,10 +164,13 @@ export class CampusRenderer {
       desiredY = opts.campus.height / 2;
       desiredRot = 0;
       desiredZoom = Math.min((cssW - 24) / opts.campus.width, (cssH - 24) / opts.campus.height);
-    } else if (opts.cameraMode === 'heading-up' && !opts.walker.active) {
-      desiredX = targetX + Math.cos(targetHeading) * 3.8;
-      desiredY = targetY + Math.sin(targetHeading) * 3.8;
+    } else if ((opts.cameraMode === 'heading-up' || opts.cameraMode === 'cockpit' || opts.cameraMode === 'cabin') && !opts.walker.active) {
+      const lookAhead = opts.cameraMode === 'cockpit' ? 5.2 : opts.cameraMode === 'cabin' ? 4.4 : 3.8;
+      desiredX = targetX + Math.cos(targetHeading) * lookAhead;
+      desiredY = targetY + Math.sin(targetHeading) * lookAhead;
       desiredRot = -targetHeading - Math.PI / 2;
+      if (opts.cameraMode === 'cockpit') desiredZoom *= 1.28;
+      else if (opts.cameraMode === 'cabin') desiredZoom *= 1.15;
       if (opts.spec.id === 'truck') desiredZoom *= 0.85;
     } else {
       if (opts.spec.id === 'truck') desiredZoom *= 0.88;

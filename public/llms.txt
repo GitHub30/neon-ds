@@ -5,7 +5,7 @@
 - **Live URL**: https://github30.github.io/neon-ds/
 - **Full Documentation for LLMs**: https://github30.github.io/neon-ds/llms-full.txt
 - **Supported Languages**: Japanese (日本語), English, Chinese Simplified (中文), Korean (한국어), Vietnamese (Tiếng Việt)
-- **Platform**: Fullscreen Progressive Web App (PWA) powered by a photorealistic Three.js WebGL2 PBR 3D engine (with automatic 2D Canvas fallback), 4 camera views (3D chase, 1st-person RHD driver cockpit, top-down, campus overview), offline support, smartphone gyroscope steering, touch controls, and desktop keyboard controls.
+- **Platform**: Fullscreen Progressive Web App (PWA) powered by a photorealistic Three.js WebGL2 PBR 3D engine (with automatic 2D Canvas fallback), 5 camera views (3D chase, 1st-person RHD driver cockpit, wide panoramic cabin, top-down, campus overview) featuring real-time optical mirrors, live TFT instrument cluster, automatic reverse backup camera, and head-turn safety glances, offline support, smartphone gyroscope steering, touch controls, and desktop keyboard controls.
 - **Authentication**: Google One Tap (Google Identity Services) for syncing lesson records and badges locally per profile.
 
 ## Core Training Lessons

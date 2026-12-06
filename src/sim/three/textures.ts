@@ -119,6 +119,10 @@ export interface PbrTextureSet {
     emissive: THREE.CanvasTexture;
   }>;
   gaugeClusterMap: THREE.CanvasTexture;
+  gaugeClusterCtx: CanvasRenderingContext2D;
+  navScreenMap: THREE.CanvasTexture;
+  navScreenCtx: CanvasRenderingContext2D;
+  shakenStickerMap: THREE.CanvasTexture;
   trainerRoofSignMap: THREE.CanvasTexture;
   dispose: () => void;
 }
@@ -896,6 +900,32 @@ export function createPbrTextureSet(maxAnisotropy: number, highDetail = true): P
   const gaugeClusterMap = track(configureTexture(gcC, 1, 1, aniso, true));
   gaugeClusterMap.wrapS = gaugeClusterMap.wrapT = THREE.ClampToEdgeWrapping;
 
+  // 20b. LIVE CENTER INFOTAINMENT NAVIGATION / REVERSE BACKUP CAMERA (384x208)
+  const [navC, navCtx] = makeCanvas(384, 208);
+  navCtx.fillStyle = '#071324';
+  navCtx.fillRect(0, 0, 384, 208);
+  const navScreenMap = track(configureTexture(navC, 1, 1, aniso, true));
+  navScreenMap.wrapS = navScreenMap.wrapT = THREE.ClampToEdgeWrapping;
+
+  // 20c. AUTHENTIC JAPANESE BLUE SHAKEN (車検) WINDSHIELD INSPECTION STICKER (64x64)
+  const [shC, sh] = makeCanvas(64, 64);
+  sh.fillStyle = '#0284c7';
+  sh.fillRect(0, 0, 64, 64);
+  sh.strokeStyle = '#ffffff';
+  sh.lineWidth = 4;
+  sh.strokeRect(4, 4, 56, 56);
+  sh.fillStyle = '#e0f2fe';
+  sh.fillRect(10, 10, 44, 18);
+  sh.fillStyle = '#0c4a6e';
+  sh.font = '900 13px system-ui, sans-serif';
+  sh.textAlign = 'center';
+  sh.fillText('車検', 32, 23);
+  sh.fillStyle = '#ffffff';
+  sh.font = '900 22px ui-monospace, monospace';
+  sh.fillText('12', 32, 51);
+  const shakenStickerMap = track(configureTexture(shC, 1, 1, 1, true));
+  shakenStickerMap.wrapS = shakenStickerMap.wrapT = THREE.ClampToEdgeWrapping;
+
   // 21. ROOF TRAINER SIGN ("教習車")
   const [trC, tr] = makeCanvas(256, 80);
   tr.fillStyle = '#fef08a';
@@ -944,11 +974,366 @@ export function createPbrTextureSet(maxAnisotropy: number, highDetail = true): P
     tireTreadBump,
     cityFacades,
     gaugeClusterMap,
+    gaugeClusterCtx: gc,
+    navScreenMap,
+    navScreenCtx: navCtx,
+    shakenStickerMap,
     trainerRoofSignMap,
     dispose() {
       for (const t of created) t.dispose();
     }
   };
+}
+
+export interface LiveGaugeState {
+  speedKmh: number;
+  gear: 'P' | 'R' | 'N' | 'D';
+  engineOn: boolean;
+  powertrain: 'hybrid' | 'petrol' | 'diesel';
+  throttle: number;
+  brake: number;
+  parkingBrake: boolean;
+  seatbeltOn: boolean;
+  headlights: boolean;
+  leftBlink: boolean;
+  rightBlink: boolean;
+  steerNorm: number; // -1 .. 1
+}
+
+/** Redraws the 3D in-car high-definition TFT instrument cluster canvas with real-time telemetry. */
+export function paintLiveGaugeCluster(ctx: CanvasRenderingContext2D, s: LiveGaugeState): void {
+  const w = 512;
+  const h = 192;
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, s.engineOn ? '#071426' : '#05080f');
+  bg.addColorStop(1, '#02050b');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = s.engineOn ? '#334155' : '#1e293b';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, w - 8, h - 8);
+
+  // Top blinking green Japanese turn-signal indicators + telltales
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 22px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = s.leftBlink ? '#22c55e' : '#16252a';
+  ctx.fillText('◀', 176, 28);
+  ctx.fillStyle = s.rightBlink ? '#22c55e' : '#16252a';
+  ctx.fillText('▶', 336, 28);
+
+  if (s.headlights) {
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '800 13px system-ui, sans-serif';
+    ctx.fillText('≡D', 256, 26);
+  }
+
+  if (!s.engineOn) {
+    ctx.fillStyle = '#475569';
+    ctx.font = '800 18px system-ui, sans-serif';
+    ctx.fillText('POWER OFF', 256, 78);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 13px system-ui, sans-serif';
+    ctx.fillText('ブレーキ + POWER / START で始動', 256, 112);
+    if (s.parkingBrake) {
+      ctx.fillStyle = '#ef4444';
+      ctx.font = '800 15px ui-monospace, monospace';
+      ctx.fillText('(P)', 214, 150);
+    }
+    if (!s.seatbeltOn) {
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = '800 13px system-ui, sans-serif';
+      ctx.fillText('BELT', 292, 150);
+    }
+    return;
+  }
+
+  const drawDial = (cx: number, label: string, sub: string, color: string, fillFrac: number) => {
+    const f = Math.max(0.03, Math.min(1, fillFrac));
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 12;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(cx, 106, 56, Math.PI * 0.78, Math.PI * 2.22);
+    ctx.stroke();
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.arc(cx, 106, 56, Math.PI * 0.78, Math.PI * (0.78 + 1.44 * f));
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 28px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, cx, 100);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 12px system-ui, sans-serif';
+    ctx.fillText(sub, cx, 126);
+  };
+
+  if (s.powertrain === 'hybrid') {
+    const isChg = s.brake > 0.12 && s.speedKmh > 1;
+    const isPwr = s.throttle > 0.55;
+    const frac = isChg ? 0.14 : Math.min(1, 0.25 + s.throttle * 0.65 + (s.speedKmh / 60) * 0.18);
+    drawDial(
+      96,
+      isChg ? 'CHG' : isPwr ? 'PWR' : 'ECO',
+      'HYBRID SYS',
+      isChg ? '#38bdf8' : isPwr ? '#f97316' : '#10b981',
+      frac
+    );
+  } else {
+    const maxRpm = s.powertrain === 'diesel' ? 3.5 : 6.5;
+    const rpm = Math.min(maxRpm, 0.75 + s.throttle * (maxRpm * 0.52) + (s.speedKmh / 50) * (maxRpm * 0.35));
+    drawDial(
+      96,
+      rpm.toFixed(1),
+      s.powertrain === 'diesel' ? 'x1000 DSL' : 'x1000 RPM',
+      rpm > maxRpm * 0.8 ? '#ef4444' : '#38bdf8',
+      rpm / maxRpm
+    );
+  }
+
+  const spdFrac = Math.min(1, s.speedKmh / 60);
+  drawDial(416, String(Math.round(s.speedKmh)), 'km/h', s.speedKmh > 38 ? '#f59e0b' : '#38bdf8', Math.max(0.05, spdFrac));
+
+  // Center status header
+  ctx.fillStyle = s.powertrain === 'hybrid' ? '#10b981' : '#38bdf8';
+  ctx.font = '900 20px system-ui, sans-serif';
+  ctx.fillText(s.powertrain === 'hybrid' ? '● READY' : '● ENGINE ON', 256, 56);
+
+  // Highlighted Gear Pill Row (P R N D)
+  const gears: Array<'P' | 'R' | 'N' | 'D'> = ['P', 'R', 'N', 'D'];
+  gears.forEach((g, idx) => {
+    const gx = 196 + idx * 40;
+    const active = g === s.gear;
+    if (active) {
+      ctx.fillStyle = g === 'R' ? '#dc2626' : g === 'D' ? '#059669' : g === 'N' ? '#d97706' : '#2563eb';
+      ctx.beginPath();
+      ctx.roundRect(gx - 15, 76, 30, 28, 6);
+      ctx.fill();
+    }
+    ctx.fillStyle = active ? '#ffffff' : '#64748b';
+    ctx.font = active ? '900 18px ui-monospace, monospace' : '700 15px ui-monospace, monospace';
+    ctx.fillText(g, gx, 90);
+  });
+
+  // Dynamic curved lane / steering preview icon
+  const curveShift = s.steerNorm * 24;
+  ctx.strokeStyle = s.gear === 'R' ? '#f59e0b' : '#38bdf8';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(212, 152);
+  ctx.quadraticCurveTo(224, 134, 238 + curveShift, 118);
+  ctx.moveTo(300, 152);
+  ctx.quadraticCurveTo(288, 134, 274 + curveShift, 118);
+  ctx.stroke();
+
+  // Warning telltales: (P) parking brake & seatbelt
+  if (s.parkingBrake) {
+    ctx.fillStyle = '#ef4444';
+    ctx.font = '900 14px ui-monospace, monospace';
+    ctx.fillText('(P)', 168, 168);
+  }
+  if (!s.seatbeltOn) {
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = '800 12px system-ui, sans-serif';
+    ctx.fillText('BELT', 344, 168);
+  }
+  ctx.fillStyle = '#64748b';
+  ctx.font = '700 11px system-ui, sans-serif';
+  ctx.fillText('NEON DS', 256, 170);
+}
+
+export interface LiveNavState {
+  engineOn: boolean;
+  reversing: boolean;
+  darkMode: boolean;
+  steerNorm: number;
+  vehX: number;
+  vehY: number;
+  heading: number;
+  campusW: number;
+  campusH: number;
+  roadRects: Array<{ x: number; y: number; w: number; h: number }>;
+  checkpoint?: { x: number; y: number };
+  signalEw: string;
+  signalX: number;
+  signalY: number;
+  timeSec: number;
+}
+
+/** Redraws the center infotainment touchscreen: live heading-up GPS map in P/N/D, or Rear Backup Camera in R! */
+export function paintLiveNavScreen(ctx: CanvasRenderingContext2D, s: LiveNavState): void {
+  const w = 384;
+  const h = 208;
+
+  if (!s.engineOn) {
+    const offGrad = ctx.createLinearGradient(0, 0, w, h);
+    offGrad.addColorStop(0, '#070e1a');
+    offGrad.addColorStop(1, '#020617');
+    ctx.fillStyle = offGrad;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(3, 3, w - 6, h - 6);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '900 28px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('NEON DS', w / 2, h / 2 - 12);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 13px system-ui, sans-serif';
+    ctx.fillText('DRIVE NAVI & REAR MONITOR', w / 2, h / 2 + 18);
+    return;
+  }
+
+  if (s.reversing) {
+    // AUTOMATIC REVERSE BACKUP CAMERA WITH DYNAMIC CURVED STEERING GUIDELINES!
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, s.darkMode ? '#0c182c' : '#93c5fd');
+    sky.addColorStop(0.28, s.darkMode ? '#1e293b' : '#cbd5e1');
+    sky.addColorStop(0.32, s.darkMode ? '#1e242c' : '#3b424d');
+    sky.addColorStop(1, s.darkMode ? '#0f141b' : '#262c34');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle fisheye perspective asphalt lines
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
+    ctx.lineWidth = 2;
+    for (let y = 84; y <= 184; y += 26) {
+      ctx.beginPath();
+      ctx.moveTo(20, y);
+      ctx.lineTo(w - 20, y);
+      ctx.stroke();
+    }
+
+    // Fixed vehicle width corridor (green 3m -> amber 1.5m -> red 0.5m)
+    const drawFixLine = (y: number, halfW: number, col: string) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - halfW, y);
+      ctx.lineTo(w / 2 + halfW, y);
+      ctx.stroke();
+    };
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.72)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - 118, h - 10);
+    ctx.lineTo(w / 2 - 58, 82);
+    ctx.moveTo(w / 2 + 118, h - 10);
+    ctx.lineTo(w / 2 + 58, 82);
+    ctx.stroke();
+    drawFixLine(84, 58, '#10b981');
+    drawFixLine(128, 84, '#f59e0b');
+    drawFixLine(172, 108, '#ef4444');
+
+    // Dynamic curved yellow steering trajectory projection!
+    const bend = -s.steerNorm * 115;
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([10, 6]);
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - 106, h - 10);
+    ctx.quadraticCurveTo(w / 2 - 76 + bend * 0.4, 128, w / 2 - 48 + bend, 74);
+    ctx.moveTo(w / 2 + 106, h - 10);
+    ctx.quadraticCurveTo(w / 2 + 76 + bend * 0.4, 128, w / 2 + 48 + bend, 74);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Top warning banner
+    ctx.fillStyle = 'rgba(127, 29, 29, 0.88)';
+    ctx.fillRect(0, 0, w, 30);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '800 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('⚠ REAR CAMERA — 後方・周囲を直接確認', w / 2, 15);
+    return;
+  }
+
+  // LIVE HEADING-UP JAPANESE CAR NAVIGATION DISPLAY
+  ctx.fillStyle = s.darkMode ? '#0b1526' : '#12263a';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.save();
+  ctx.translate(w * 0.5, h * 0.58);
+  // Rotate map so vehicle's forward heading points UP (-PI/2)
+  ctx.rotate(-s.heading - Math.PI / 2);
+  const scale = 3.2;
+  ctx.translate(-s.vehX * scale, -s.vehY * scale);
+
+  // Lawn & campus boundary
+  ctx.fillStyle = s.darkMode ? '#142921' : '#1b3d2f';
+  ctx.fillRect(0, 0, s.campusW * scale, s.campusH * scale);
+
+  // Roads
+  ctx.fillStyle = s.darkMode ? '#334155' : '#475569';
+  for (const r of s.roadRects) {
+    ctx.fillRect(r.x * scale, r.y * scale, r.w * scale, r.h * scale);
+  }
+
+  // Signal dot
+  ctx.fillStyle = s.signalEw === 'green' ? '#22c55e' : s.signalEw === 'yellow' ? '#facc15' : '#ef4444';
+  ctx.beginPath();
+  ctx.arc(s.signalX * scale, s.signalY * scale, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Active route & goal checkpoint
+  if (s.checkpoint) {
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(s.vehX * scale, s.vehY * scale);
+    ctx.lineTo(s.checkpoint.x * scale, s.checkpoint.y * scale);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath();
+    ctx.arc(s.checkpoint.x * scale, s.checkpoint.y * scale, 9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Player cyan-orange GPS arrowhead pointing up
+  ctx.fillStyle = '#f97316';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.5, h * 0.58 - 14);
+  ctx.lineTo(w * 0.5 - 10, h * 0.58 + 10);
+  ctx.lineTo(w * 0.5, h * 0.58 + 5);
+  ctx.lineTo(w * 0.5 + 10, h * 0.58 + 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Top translucent status bar
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.82)';
+  ctx.fillRect(0, 0, w, 28);
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = '800 12px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('NEON NAVI  3D', 12, 14);
+  ctx.fillStyle = '#10b981';
+  ctx.textAlign = 'center';
+  ctx.fillText('ETC OK', w * 0.55, 14);
+  const mins = Math.floor((s.timeSec / 60) % 60);
+  const secs = Math.floor(s.timeSec % 60);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.textAlign = 'right';
+  ctx.font = '700 12px ui-monospace, monospace';
+  ctx.fillText(`${String(14 + Math.floor(mins / 60)).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`, w - 12, 14);
+
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
 }
 
 /** Generates a crisp Japanese front/rear license plate CanvasTexture */

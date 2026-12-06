@@ -743,6 +743,110 @@ button {
   line-height: 1.35;
 }
 
+/* 1-Tap In-Car View Chip & Floating Interior Seat / Head-Turn Glance Bar */
+.chip-interior {
+  border-color: var(--accent-sky);
+  color: var(--accent-sky-ink, var(--text-primary));
+  font-weight: 700;
+}
+
+.chip-interior.active {
+  background: #0369a1;
+  border-color: #0369a1;
+  color: #ffffff;
+}
+
+.interior-hud-bar {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.38);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.interior-hud-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.interior-hud-bar.visible {
+  display: flex;
+}
+
+.interior-hud-bar.visible ~ .hud-bottom-banner {
+  bottom: 52px;
+}
+
+.int-pill {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #e2e8f0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 5px 9px;
+  min-height: 28px;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.int-pill:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.int-pill.active {
+  background: #0369a1;
+  color: #ffffff;
+  border-color: #38bdf8;
+}
+
+.int-pill.int-exit {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(148, 163, 184, 0.38);
+  color: #f8fafc;
+}
+
+.int-pill.int-exit:hover {
+  background: #b91c1c;
+  border-color: #f87171;
+}
+
+.int-sep {
+  width: 1px;
+  height: 16px;
+  background: rgba(148, 163, 184, 0.35);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+@media (max-width: 900px) {
+  .interior-hud-bar {
+    bottom: 8px;
+    padding: 3px 5px;
+  }
+  .interior-hud-bar.visible ~ .hud-bottom-banner {
+    bottom: 46px;
+  }
+  .int-pill {
+    font-size: 0.68rem;
+    padding: 4px 7px;
+  }
+}
+
 /* Course Result Overlay */
 .result-overlay {
   position: absolute;

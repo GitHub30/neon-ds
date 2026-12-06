@@ -33,7 +33,7 @@ import {
   updateLessonProgress,
   type LessonRuntime
 } from './sim/lessons';
-import type { CameraMode, RenderOptions } from './sim/renderer';
+import type { CameraMode, InteriorGlance, RenderOptions } from './sim/renderer';
 import { DrivingAudio } from './sim/audio';
 import { InputManager } from './sim/controls';
 import {
@@ -95,6 +95,10 @@ class NeonDrivingSchoolApp {
   private activeVehicle: VehicleId = 'prius';
   private quickStart = false;
   private cameraMode: CameraMode = 'heading-up';
+  private lastExteriorCamera: CameraMode = 'heading-up';
+  private lastInteriorCamera: 'cockpit' | 'cabin' = 'cockpit';
+  private interiorGlance: InteriorGlance = 'center';
+  private lookLRAnimAtSec = -10;
   private showWheelGuide = true;
   private checklistCollapsed = false;
   private openModal: ModalKind = 'none';
@@ -119,6 +123,7 @@ class NeonDrivingSchoolApp {
   private autoOneTapTriggered = false;
   private rafId = 0;
   private loopTimerId: number | null = null;
+  private loopTick: ((nowMs: number) => void) | null = null;
 
   // Bound global listeners for clean destroy()
   private boundBeforeInstall!: (e: Event) => void;
@@ -766,7 +771,27 @@ class NeonDrivingSchoolApp {
       this.startLesson(this.activeLesson, true);
     });
 
+    document.getElementById('btn-interior-view')?.addEventListener('click', () => this.toggleInteriorView());
     document.getElementById('btn-cam-mode')?.addEventListener('click', () => this.cycleCameraMode());
+    document.getElementById('btn-interior-exit')?.addEventListener('click', () => this.setCameraMode(this.lastExteriorCamera));
+
+    const interiorBar = document.getElementById('interior-hud-bar');
+    interiorBar?.querySelectorAll<HTMLButtonElement>('[data-set-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.setCam as CameraMode | undefined;
+        if (mode === 'cockpit' || mode === 'cabin') {
+          this.setCameraMode(mode);
+        }
+      });
+    });
+    interiorBar?.querySelectorAll<HTMLButtonElement>('[data-glance]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const dir = btn.dataset.glance as InteriorGlance | undefined;
+        if (dir === 'left' || dir === 'center' || dir === 'right' || dir === 'back') {
+          this.setInteriorGlance(dir, false);
+        }
+      });
+    });
 
     document.getElementById('btn-wheel-guide')?.addEventListener('click', () => {
       this.showWheelGuide = !this.showWheelGuide;
@@ -829,6 +854,7 @@ class NeonDrivingSchoolApp {
     document.getElementById('btn-horn')?.addEventListener('click', () => {
       this.audio.playHorn(VEHICLES[this.activeVehicle].powertrain);
     });
+    document.getElementById('btn-dock-interior')?.addEventListener('click', () => this.toggleInteriorView());
     document.getElementById('btn-toggle-walk')?.addEventListener('click', () => this.toggleWalkMode());
 
     // Multi-touch safe pointer bindings for Pedals & Steering buttons
@@ -976,6 +1002,8 @@ class NeonDrivingSchoolApp {
     this.walker = { active: false, x: spawn.x, y: spawn.y + 2.2, heading: spawn.heading, walkPhase: 0 };
     this.lesson = createLessonRuntime(lessonId, this.campus, this.progress.discoveredLandmarks);
     this.brakeHoldUntilSec = 0;
+    this.interiorGlance = 'center';
+    this.lookLRAnimAtSec = -10;
     this.checklistCollapsed = useQuick;
     this.renderer?.resetCamera(spawn.x, spawn.y, spawn.heading, this.cameraMode);
     this.lastIdleRenderMs = 0;
@@ -1055,6 +1083,18 @@ class NeonDrivingSchoolApp {
         break;
       case 'cycleCamera':
         this.cycleCameraMode();
+        break;
+      case 'toggleInterior':
+        this.toggleInteriorView();
+        break;
+      case 'glanceLeft':
+        this.setInteriorGlance('left', true);
+        break;
+      case 'glanceRight':
+        this.setInteriorGlance('right', true);
+        break;
+      case 'glanceBack':
+        this.setInteriorGlance('back', true);
         break;
       case 'lookLR':
         this.performLookLR();
@@ -1168,8 +1208,13 @@ class NeonDrivingSchoolApp {
 
   private performLookLR(): void {
     triggerSafetyLookLR(this.lesson, this.simTimeSec);
+    this.lookLRAnimAtSec = this.simTimeSec;
+    this.interiorGlance = 'center';
+    this.lastIdleRenderMs = 0;
+    this.activeUntilMs = performance.now() + 2000;
     this.audio.playClick(880, 0.04, 0.07);
     this.showToast(this.t().deductions.safetyCheckOk, 'ok');
+    this.syncCockpitUi();
   }
 
   private toggleWalkMode(): void {
@@ -1226,13 +1271,53 @@ class NeonDrivingSchoolApp {
     this.syncCockpitUi();
   }
 
-  private cycleCameraMode(): void {
-    const order: CameraMode[] = ['heading-up', 'cockpit', 'north-up', 'overview'];
-    this.cameraMode = order[(order.indexOf(this.cameraMode) + 1) % order.length];
+  private isInteriorCamera(): boolean {
+    return this.cameraMode === 'cockpit' || this.cameraMode === 'cabin';
+  }
+
+  private setCameraMode(mode: CameraMode): void {
+    if (mode === 'cockpit' || mode === 'cabin') {
+      if (this.walker.active) {
+        this.boardNearbyVehicle();
+      }
+      this.lastInteriorCamera = mode;
+    } else {
+      this.lastExteriorCamera = mode;
+      this.interiorGlance = 'center';
+      this.lookLRAnimAtSec = -10;
+    }
+    this.cameraMode = mode;
     this.lastIdleRenderMs = 0;
     this.activeUntilMs = performance.now() + 1800;
-    this.audio.playClick(760, 0.04, 0.06);
+    this.audio.playClick(mode === 'cockpit' || mode === 'cabin' ? 840 : 720, 0.04, 0.06);
     this.syncCockpitUi();
+    this.wakeLoopNow();
+  }
+
+  private toggleInteriorView(): void {
+    if (!this.walker.active && this.isInteriorCamera()) {
+      this.setCameraMode(this.lastExteriorCamera);
+    } else {
+      this.setCameraMode(this.lastInteriorCamera);
+    }
+  }
+
+  private setInteriorGlance(dir: InteriorGlance, toggleOff = false): void {
+    if (this.walker.active || !this.isInteriorCamera()) return;
+    this.lookLRAnimAtSec = -10;
+    this.interiorGlance = toggleOff && this.interiorGlance === dir ? 'center' : dir;
+    this.lastIdleRenderMs = 0;
+    this.activeUntilMs = performance.now() + 1600;
+    this.audio.playClick(dir === 'center' ? 680 : 790, 0.03, 0.05);
+    this.syncCockpitUi();
+    this.wakeLoopNow();
+  }
+
+  private cycleCameraMode(): void {
+    const order: CameraMode[] = ['heading-up', 'cockpit', 'cabin', 'north-up', 'overview'];
+    const next = order[(order.indexOf(this.cameraMode) + 1) % order.length];
+    this.interiorGlance = 'center';
+    this.setCameraMode(next);
   }
 
   private showToast(msg: string, kind: 'ok' | 'warn' | 'deduct', durationSec = 2.8): void {
@@ -1314,6 +1399,7 @@ class NeonDrivingSchoolApp {
       startModeBtn.classList.toggle('active', !this.quickStart);
     }
 
+    const inInterior = !this.walker.active && this.isInteriorCamera();
     const camBtn = document.getElementById('btn-cam-mode');
     if (camBtn) {
       const camLabel =
@@ -1321,10 +1407,37 @@ class NeonDrivingSchoolApp {
           ? t.camera.headingUp
           : this.cameraMode === 'cockpit'
             ? t.camera.cockpit
-            : this.cameraMode === 'north-up'
-              ? t.camera.northUp
-              : t.camera.overview;
+            : this.cameraMode === 'cabin'
+              ? t.camera.cabin
+              : this.cameraMode === 'north-up'
+                ? t.camera.northUp
+                : t.camera.overview;
       camBtn.textContent = `${t.camera.label}: ${camLabel}`;
+    }
+
+    const intChip = document.getElementById('btn-interior-view');
+    if (intChip) {
+      intChip.classList.toggle('active', inInterior);
+      intChip.setAttribute('aria-pressed', String(inInterior));
+    }
+    const intChipLbl = document.getElementById('interior-btn-label');
+    if (intChipLbl) {
+      intChipLbl.textContent = inInterior ? t.camera.exteriorBtn : t.camera.interiorBtn;
+    }
+
+    const intBar = document.getElementById('interior-hud-bar');
+    if (intBar) {
+      intBar.classList.toggle('visible', inInterior);
+      intBar.querySelectorAll<HTMLButtonElement>('[data-set-cam]').forEach((btn) => {
+        const active = btn.dataset.setCam === this.cameraMode;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      intBar.querySelectorAll<HTMLButtonElement>('[data-glance]').forEach((btn) => {
+        const active = btn.dataset.glance === this.interiorGlance;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
     }
 
     document.getElementById('btn-wheel-guide')?.classList.toggle('active', this.showWheelGuide);
@@ -1364,6 +1477,15 @@ class NeonDrivingSchoolApp {
     document.getElementById('btn-sig-right')?.classList.toggle('active', this.vehicle.rightSignal);
     document.getElementById('btn-hazard')?.classList.toggle('active', this.vehicle.hazard);
     document.getElementById('btn-lights')?.classList.toggle('active-sky', this.vehicle.headlights);
+    const dockIntBtn = document.getElementById('btn-dock-interior');
+    if (dockIntBtn) {
+      dockIntBtn.classList.toggle('active-sky', inInterior);
+      dockIntBtn.setAttribute('aria-pressed', String(inInterior));
+    }
+    const dockIntLbl = document.getElementById('dock-interior-label');
+    if (dockIntLbl) {
+      dockIntLbl.textContent = inInterior ? t.camera.exteriorBtn : t.camera.interiorBtn;
+    }
     document.getElementById('btn-toggle-walk')?.classList.toggle('active-sky', this.walker.active);
     if (this.walkToggleLabelEl) {
       this.walkToggleLabelEl.textContent = this.walker.active ? t.modes.boardCar : t.modes.exitCar;
@@ -1846,6 +1968,14 @@ class NeonDrivingSchoolApp {
   // Main 60fps Simulation & Rendering Loop
   // ========================================================================
 
+  private wakeLoopNow(): void {
+    if (!this.loopTick || this.loopTimerId === null) return;
+    if (this.renderer?.isGpuBusy?.()) return;
+    globalThis.clearTimeout(this.loopTimerId);
+    this.loopTimerId = null;
+    this.rafId = requestAnimationFrame(this.loopTick);
+  }
+
   private startLoop(): void {
     this.lastFrameMs = performance.now();
     const scheduleNext = (delayMs: number) => {
@@ -1877,13 +2007,22 @@ class NeonDrivingSchoolApp {
         return;
       }
 
+      const minFrameMs = this.renderer?.getMinFrameIntervalMs?.() ?? 0;
+      const stationaryEngineIdle =
+        minFrameMs > 0 &&
+        this.vehicle.throttle < 0.02 &&
+        !this.vehicle.leftSignal &&
+        !this.vehicle.rightSignal &&
+        !this.vehicle.hazard;
+
       const isIdle =
         this.firstFrameDone &&
-        !this.vehicle.engineOn &&
+        (!this.vehicle.engineOn || stationaryEngineIdle) &&
         Math.abs(this.vehicle.speed) < 0.01 &&
         !this.walker.active &&
         !this.input.isGyroOrVirtualActive() &&
         this.simTimeSec >= this.brakeHoldUntilSec &&
+        this.simTimeSec - this.lookLRAnimAtSec >= 1.6 &&
         nowMs > this.activeUntilMs;
 
       if (isIdle && nowMs - this.lastIdleRenderMs < 2500) {
@@ -1907,7 +2046,6 @@ class NeonDrivingSchoolApp {
         this.firstFrameDone = true;
       }
 
-      const minFrameMs = this.renderer?.getMinFrameIntervalMs?.() ?? 0;
       // On real hardware GPUs (renderMs < 35ms, minFrameMs === 0), run uncapped 60-144fps via direct rAF.
       // On slow software rasterizers (e.g. SwiftShader), yield a true idle timer gap so clicks & capture never starve!
       const cooldownMs =
@@ -1916,6 +2054,7 @@ class NeonDrivingSchoolApp {
           : 0;
       scheduleNext(cooldownMs);
     };
+    this.loopTick = tick;
     this.rafId = requestAnimationFrame(tick);
   }
 
@@ -2045,7 +2184,9 @@ class NeonDrivingSchoolApp {
         darkMode: this.theme === 'dark',
         showWheelGuide: this.showWheelGuide,
         timeSec: this.simTimeSec,
-        nearbyBoardVehicle: this.nearbyBoardVehicle
+        nearbyBoardVehicle: this.nearbyBoardVehicle,
+        interiorGlance: this.interiorGlance,
+        lookLRAnimAtSec: this.lookLRAnimAtSec
       });
     }
 
@@ -2160,6 +2301,7 @@ class NeonDrivingSchoolApp {
       globalThis.clearTimeout(this.loopTimerId);
       this.loopTimerId = null;
     }
+    this.loopTick = null;
     cancelAnimationFrame(this.rafId);
     this.resizeObserver?.disconnect();
     this.guideObserver?.disconnect();

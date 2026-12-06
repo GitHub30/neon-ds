@@ -3,9 +3,14 @@ import type { VehicleId } from '../../i18n/types';
 import { getRailroadGateState, getTrafficSignalState, type CampusMap, type Vec2 } from '../campus';
 import { predictWheelPaths } from '../physics';
 import type { CameraMode, RenderOptions } from '../renderer';
-import { VEHICLES, VEHICLE_ORDER } from '../vehicles';
+import { VEHICLES, VEHICLE_ORDER, type VehicleSpec } from '../vehicles';
 import { createSkyEnvBundle, type SkyEnvBundle } from './sky';
-import { createPbrTextureSet, type PbrTextureSet } from './textures';
+import {
+  createPbrTextureSet,
+  paintLiveGaugeCluster,
+  paintLiveNavScreen,
+  type PbrTextureSet
+} from './textures';
 import {
   createVehicleRig3D,
   createWalkerRig3D,
@@ -126,6 +131,21 @@ export class CampusRenderer3D {
   private isSoftwareGpu = false;
   private pendingSync: WebGLSync | null = null;
   private swFrameCount = 0;
+  private mirrorCam: THREE.PerspectiveCamera;
+  private rearMirrorRT: THREE.WebGLRenderTarget;
+  private leftMirrorRT: THREE.WebGLRenderTarget;
+  private rightMirrorRT: THREE.WebGLRenderTarget;
+  private mirrorFrameCounter = 0;
+  private mirrorDirty = true;
+  private swMirrorSlot = 0;
+  private lastMirrorX = -9999;
+  private lastMirrorZ = -9999;
+  private lastMirrorHeading = -9999;
+  private lastDashPaintSec = -10;
+  private lastDashKey = '';
+  private smoothGlanceYaw = 0;
+  private prevInInterior = false;
+  private prevActiveVehicleId: VehicleId | null = null;
   private lastShadowX = -9999;
   private lastShadowZ = -9999;
   private boundCanvas: HTMLCanvasElement;
@@ -164,6 +184,18 @@ export class CampusRenderer3D {
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.12, 950);
+
+    // Offscreen optical mirror camera & render targets (adaptive resolution for software WebGL2)
+    this.mirrorCam = new THREE.PerspectiveCamera(48, 256 / 72, 0.25, this.isSoftwareGpu ? 85 : 160);
+    const rtOpts: THREE.RenderTargetOptions = {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthBuffer: true,
+      stencilBuffer: false
+    };
+    this.rearMirrorRT = new THREE.WebGLRenderTarget(this.isSoftwareGpu ? 160 : 256, this.isSoftwareGpu ? 48 : 72, rtOpts);
+    this.leftMirrorRT = new THREE.WebGLRenderTarget(this.isSoftwareGpu ? 96 : 128, this.isSoftwareGpu ? 64 : 88, rtOpts);
+    this.rightMirrorRT = new THREE.WebGLRenderTarget(this.isSoftwareGpu ? 96 : 128, this.isSoftwareGpu ? 64 : 88, rtOpts);
 
     // Atmospheric Day/Night Sky Dome + PMREM specular reflection cubemaps (2K on hardware GPUs)
     this.skyEnv = createSkyEnvBundle(this.renderer, !this.isSoftwareGpu);
@@ -388,6 +420,7 @@ export class CampusRenderer3D {
     this.orbitPitch = 0;
     this.orbitZoom = 1.0;
     this.camInitialized = false;
+    this.mirrorDirty = true;
     const fx = Math.cos(heading);
     const fz = Math.sin(heading);
     if (mode === 'overview') {
@@ -406,6 +439,7 @@ export class CampusRenderer3D {
     if (this.currentDarkMode === darkMode) return;
     this.currentDarkMode = darkMode;
     this.lastShadowX = -9999;
+    this.mirrorDirty = true;
 
     const { skyTex, envRT } = this.skyEnv.getSky(darkMode);
     this.scene.background = skyTex;
@@ -565,20 +599,98 @@ export class CampusRenderer3D {
       this.camInitialized = false;
     }
 
-    // Cockpit interior visibility (hide exterior glass/roof so camera never clips outside panels!) & live rotating steering wheel
-    const inCockpit = !walker.active && cameraMode === 'cockpit';
+    // Interior cabin visibility (supports both RHD driver cockpit & wide panoramic cabin!)
+    const inInterior = !walker.active && (cameraMode === 'cockpit' || cameraMode === 'cabin');
+    if (inInterior !== this.prevInInterior || activeVehicleId !== this.prevActiveVehicleId) {
+      this.prevInInterior = inInterior;
+      this.prevActiveVehicleId = activeVehicleId;
+      this.mirrorDirty = true;
+      this.lastDashKey = '';
+    }
     if (activeRig.cockpitGroup) {
-      activeRig.cockpitGroup.visible = inCockpit;
+      activeRig.cockpitGroup.visible = inInterior;
     }
     for (const em of activeRig.exteriorCabinMeshes) {
-      em.visible = !inCockpit;
+      em.visible = !inInterior;
     }
-    if (activeRig.cockpitWheel && inCockpit) {
-      const norm = vehicle.steerAngle / spec.maxSteerRad;
-      activeRig.cockpitWheel.rotation.x = norm * Math.PI * 2.2;
-    }
-    if (activeRig.cabinGlowMat) {
-      activeRig.cabinGlowMat.emissiveIntensity = vehicle.engineOn ? 1.25 : 0.38;
+    if (inInterior) {
+      const steerNorm = vehicle.steerAngle / spec.maxSteerRad;
+      if (activeRig.cockpitWheel) {
+        activeRig.cockpitWheel.rotation.x = steerNorm * Math.PI * 2.2;
+      }
+      if (activeRig.cockpitShifter && activeRig.cockpitShifterBaseX !== undefined) {
+        const gOff =
+          vehicle.gear === 'P' ? 0 : vehicle.gear === 'R' ? -0.032 : vehicle.gear === 'N' ? -0.064 : -0.096;
+        activeRig.cockpitShifter.position.x = activeRig.cockpitShifterBaseX + gOff;
+        activeRig.cockpitShifter.rotation.z = -gOff * 2.2;
+      }
+      if (activeRig.cockpitSignalStalk) {
+        activeRig.cockpitSignalStalk.rotation.x = vehicle.leftSignal ? 0.24 : vehicle.rightSignal ? -0.24 : 0;
+      }
+      if (activeRig.cockpitStartBtnMat) {
+        if (vehicle.engineOn) {
+          activeRig.cockpitStartBtnMat.emissive.setHex(0x10b981);
+          activeRig.cockpitStartBtnMat.emissiveIntensity = 1.15;
+        } else {
+          activeRig.cockpitStartBtnMat.emissive.setHex(0xf59e0b);
+          activeRig.cockpitStartBtnMat.emissiveIntensity = 0.48 + 0.34 * Math.sin(timeSec * 2.6);
+        }
+      }
+      if (activeRig.cockpitAmbientMat) {
+        activeRig.cockpitAmbientMat.opacity = darkMode ? (vehicle.engineOn ? 0.56 : 0.24) : 0.08;
+      }
+      if (activeRig.cabinGlowMat) {
+        activeRig.cabinGlowMat.emissiveIntensity = vehicle.engineOn ? (darkMode ? 1.38 : 1.18) : 0.36;
+      }
+      if (activeRig.cockpitNavMat) {
+        activeRig.cockpitNavMat.emissiveIntensity = vehicle.engineOn ? (darkMode ? 1.14 : 0.98) : 0.32;
+      }
+
+      // Live real-time TFT gauge cluster & center nav / automatic reverse backup camera canvas repaint
+      const speedKmh = Math.abs(vehicle.speed) * 3.6;
+      const cp =
+        lesson.status === 'active' && lesson.currentCheckpointIndex < lesson.checkpoints.length
+          ? lesson.checkpoints[lesson.currentCheckpointIndex]
+          : undefined;
+      const dashKey = `${activeVehicleId}|${vehicle.engineOn ? 1 : 0}|${vehicle.gear}|${vehicle.parkingBrake ? 1 : 0}|${vehicle.seatbeltOn ? 1 : 0}|${lightsOn ? 1 : 0}|${leftBlink ? 1 : 0}|${rightBlink ? 1 : 0}|${darkMode ? 1 : 0}|${Math.round(speedKmh)}|${Math.round(steerNorm * 20)}|${sig.ew}|${lesson.currentCheckpointIndex}`;
+      if (dashKey !== this.lastDashKey || Math.abs(timeSec - this.lastDashPaintSec) >= 1.0) {
+        this.lastDashKey = dashKey;
+        this.lastDashPaintSec = timeSec;
+        paintLiveGaugeCluster(this.textures.gaugeClusterCtx, {
+          speedKmh,
+          gear: vehicle.gear,
+          engineOn: vehicle.engineOn,
+          powertrain: spec.powertrain,
+          throttle: vehicle.throttle,
+          brake: vehicle.brake,
+          parkingBrake: vehicle.parkingBrake,
+          seatbeltOn: vehicle.seatbeltOn,
+          headlights: lightsOn,
+          leftBlink,
+          rightBlink,
+          steerNorm
+        });
+        this.textures.gaugeClusterMap.needsUpdate = true;
+
+        paintLiveNavScreen(this.textures.navScreenCtx, {
+          engineOn: vehicle.engineOn,
+          reversing,
+          darkMode,
+          steerNorm,
+          vehX: vehicle.x,
+          vehY: vehicle.y,
+          heading: vehicle.heading,
+          campusW: campus.width,
+          campusH: campus.height,
+          roadRects: campus.roadRects,
+          checkpoint: cp ? { x: cp.x, y: cp.y } : undefined,
+          signalEw: sig.ew,
+          signalX: campus.signalIntersection.x,
+          signalY: campus.signalIntersection.y,
+          timeSec
+        });
+        this.textures.navScreenMap.needsUpdate = true;
+      }
     }
 
     // Walkaround avatar update
@@ -695,6 +807,11 @@ export class CampusRenderer3D {
       }
     }
 
+    // Update live optical rearview & wing mirror reflections before main frame when inside cabin
+    if (inInterior) {
+      this.renderMirrors(activeRig, spec, vehicle.x, vehicle.y, vehicle.heading);
+    }
+
     // Render crisp WebGL2 3D frame!
     this.renderer.render(this.scene, this.camera);
     if (!this.boundCanvas.classList.contains('canvas-ready')) {
@@ -713,6 +830,118 @@ export class CampusRenderer3D {
 
     // Update lightweight 2D corner tactical minimap overlay
     this.renderMinimap(opts, sig, rail);
+  }
+
+  /** Renders real-time optical reflections into the interior rearview & dual door wing mirrors */
+  private renderMirrors(
+    activeRig: VehicleRig3D,
+    spec: VehicleSpec,
+    vehX: number,
+    vehZ: number,
+    vehHeading: number
+  ): void {
+    this.mirrorFrameCounter++;
+    const movedSq = (vehX - this.lastMirrorX) ** 2 + (vehZ - this.lastMirrorZ) ** 2;
+    const hdgDiff = Math.abs(vehHeading - this.lastMirrorHeading);
+    const fullRefresh = this.mirrorDirty;
+    if (this.isSoftwareGpu) {
+      if (!fullRefresh && movedSq < 0.09 && hdgDiff < 0.025) return;
+      if (!fullRefresh && this.mirrorFrameCounter % 2 !== 0) return;
+    } else if (!fullRefresh && this.mirrorFrameCounter % 2 !== 0) {
+      return;
+    }
+    this.mirrorDirty = false;
+    this.lastMirrorX = vehX;
+    this.lastMirrorZ = vehZ;
+    this.lastMirrorHeading = vehHeading;
+
+    activeRig.root.updateMatrixWorld(true);
+    const isTruck = spec.id === 'truck';
+    const rearX = -spec.rearOverhang;
+    const hw = spec.width / 2;
+
+    const prevAutoShadow = this.renderer.shadowMap.autoUpdate;
+    const prevShadowNeeds = this.renderer.shadowMap.needsUpdate;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = false;
+
+    const prevCockpitVis = activeRig.cockpitGroup?.visible ?? false;
+    if (activeRig.cockpitGroup) activeRig.cockpitGroup.visible = false;
+    const prevOuterVis = this.guideOuterMesh.visible;
+    const prevInnerVis = this.guideInnerMesh.visible;
+    this.guideOuterMesh.visible = false;
+    this.guideInnerMesh.visible = false;
+
+    const renderPass = (
+      rt: THREE.WebGLRenderTarget,
+      mat: THREE.MeshBasicMaterial | undefined,
+      eyeLocal: THREE.Vector3,
+      lookLocal: THREE.Vector3,
+      fov: number,
+      aspect: number
+    ) => {
+      if (!mat) return;
+      const eyeW = eyeLocal.applyMatrix4(activeRig.body.matrixWorld);
+      const lookW = lookLocal.applyMatrix4(activeRig.body.matrixWorld);
+      this.mirrorCam.fov = fov;
+      this.mirrorCam.aspect = aspect;
+      this.mirrorCam.updateProjectionMatrix();
+      this.mirrorCam.position.copy(eyeW);
+      this.mirrorCam.up.set(0, 1, 0);
+      this.mirrorCam.lookAt(lookW);
+      this.renderer.setRenderTarget(rt);
+      this.renderer.render(this.scene, this.mirrorCam);
+      if (mat.map !== rt.texture) {
+        mat.map = rt.texture;
+        mat.color.setHex(0xeaf1f8);
+        mat.needsUpdate = true;
+      }
+    };
+
+    const slot = this.isSoftwareGpu && !fullRefresh ? this.swMirrorSlot++ % 3 : -1;
+
+    // 1. Center frameless optical rearview mirror (looking straight back along -X)
+    if (slot === -1 || slot === 0) {
+      renderPass(
+        this.rearMirrorRT,
+        activeRig.cockpitRearMirrorMat,
+        new THREE.Vector3(rearX - 0.14, isTruck ? 2.65 : 1.32, 0),
+        new THREE.Vector3(rearX - 28, isTruck ? 1.55 : 0.92, 0),
+        48,
+        256 / 72
+      );
+    }
+
+    // 2. Left exterior wing mirror (-Z side)
+    if (slot === -1 || slot === 1) {
+      renderPass(
+        this.leftMirrorRT,
+        activeRig.cockpitLeftMirrorMat,
+        new THREE.Vector3(spec.wheelbase - 0.55, isTruck ? 2.05 : 1.06, -(hw + 0.16)),
+        new THREE.Vector3(rearX - 20, isTruck ? 1.25 : 0.78, -(hw + 2.1)),
+        52,
+        128 / 88
+      );
+    }
+
+    // 3. Right exterior wing mirror (+Z side)
+    if (slot === -1 || slot === 2) {
+      renderPass(
+        this.rightMirrorRT,
+        activeRig.cockpitRightMirrorMat,
+        new THREE.Vector3(spec.wheelbase - 0.55, isTruck ? 2.05 : 1.06, hw + 0.16),
+        new THREE.Vector3(rearX - 20, isTruck ? 1.25 : 0.78, hw + 2.1),
+        52,
+        128 / 88
+      );
+    }
+
+    this.renderer.setRenderTarget(null);
+    if (activeRig.cockpitGroup) activeRig.cockpitGroup.visible = prevCockpitVis;
+    this.guideOuterMesh.visible = prevOuterVis;
+    this.guideInnerMesh.visible = prevInnerVis;
+    this.renderer.shadowMap.autoUpdate = prevAutoShadow;
+    this.renderer.shadowMap.needsUpdate = prevShadowNeeds;
   }
 
   private updateCamera(
@@ -735,6 +964,7 @@ export class CampusRenderer3D {
     let targetFov = 48;
 
     if (walker.active) {
+      this.smoothGlanceYaw = 0;
       const wy = getCampusHeight(walker.x, walker.y, opts.campus);
       const yaw = walker.heading + this.orbitYaw;
       const dist = 4.6 * this.orbitZoom;
@@ -742,27 +972,83 @@ export class CampusRenderer3D {
       desiredPos.set(walker.x - Math.cos(yaw) * dist, wy + elev, walker.y - Math.sin(yaw) * dist);
       desiredLook.set(walker.x + Math.cos(yaw) * 2.6, wy + 1.15, walker.y + Math.sin(yaw) * 2.6);
       targetFov = 52;
-    } else if (cameraMode === 'cockpit') {
-      activeRig.root.updateMatrixWorld(true);
-      const eyeW = activeRig.eyeOffset.clone().applyMatrix4(activeRig.body.matrixWorld);
-      const lookLocal = activeRig.lookOffset.clone();
-      // Allow looking left/right from driver's seat via orbit drag!
-      if (Math.abs(this.orbitYaw) > 0.001) {
-        const rel = lookLocal.sub(activeRig.eyeOffset);
-        rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.orbitYaw);
-        lookLocal.copy(activeRig.eyeOffset).add(rel);
+    } else if (cameraMode === 'cockpit' || cameraMode === 'cabin') {
+      const isCabin = cameraMode === 'cabin';
+      const glance = opts.interiorGlance ?? 'center';
+      const lookAge = opts.lookLRAnimAtSec !== undefined ? opts.timeSec - opts.lookLRAnimAtSec : 99;
+
+      // Positive yaw around +Y turns +X forward toward -Z (car LEFT); negative toward +Z (car RIGHT)
+      let targetGlanceYaw = 0;
+      if (lookAge >= 0 && lookAge < 1.5) {
+        if (lookAge < 0.45) {
+          targetGlanceYaw = 0.94 * Math.sin((lookAge / 0.45) * (Math.PI / 2));
+        } else if (lookAge < 1.05) {
+          const p = (lookAge - 0.45) / 0.6;
+          targetGlanceYaw = 0.94 * Math.cos(p * Math.PI);
+        } else {
+          const p = (lookAge - 1.05) / 0.45;
+          targetGlanceYaw = -0.94 * Math.cos(p * (Math.PI / 2));
+        }
+      } else if (glance === 'left') {
+        targetGlanceYaw = 0.95;
+      } else if (glance === 'right') {
+        targetGlanceYaw = -0.95;
+      } else if (glance === 'back') {
+        targetGlanceYaw = spec.id === 'truck' ? -3.02 : 3.04;
+      } else if (Math.abs(vehicle.speed) > 0.6 && vehicle.gear === 'D') {
+        // Subtle natural driver apex look into corners
+        targetGlanceYaw = -(vehicle.steerAngle / spec.maxSteerRad) * 0.16;
       }
+
+      const snapGlance = !this.camInitialized || this.isSoftwareGpu || dt >= 0.049;
+      this.smoothGlanceYaw = snapGlance
+        ? targetGlanceYaw
+        : this.smoothGlanceYaw + (targetGlanceYaw - this.smoothGlanceYaw) * (1 - Math.exp(-dt * 11));
+
+      activeRig.root.updateMatrixWorld(true);
+      const eyeLocal = (isCabin ? activeRig.cabinEyeOffset : activeRig.eyeOffset).clone();
+      const lookLocal = (isCabin ? activeRig.cabinLookOffset : activeRig.lookOffset).clone();
+
+      // Authentic reverse visual check: lean into center aisle between front headrests (or out right window on 10t box truck!)
+      const backWeight = Math.max(0, Math.min(1, (Math.abs(this.smoothGlanceYaw) - 1.45) / 1.4));
+      if (backWeight > 0.01) {
+        if (spec.id === 'truck') {
+          const hw = spec.width / 2;
+          eyeLocal.z += (hw + 0.24 - eyeLocal.z) * backWeight;
+          eyeLocal.y += 0.08 * backWeight;
+        } else {
+          eyeLocal.z *= 1 - 0.95 * backWeight;
+          eyeLocal.y += 0.06 * backWeight;
+        }
+        // Keep rear sightline nearly horizontal out the rear window over the rear package shelf
+        lookLocal.y += (eyeLocal.y - 0.20 - lookLocal.y) * backWeight;
+      }
+
+      const totalYaw = -this.orbitYaw + this.smoothGlanceYaw;
+      const pitchClamp = Math.max(-0.18, Math.min(0.24, this.orbitPitch * 0.55));
+      if (Math.abs(totalYaw) > 0.001 || Math.abs(pitchClamp) > 0.001) {
+        const rel = lookLocal.clone().sub(eyeLocal);
+        if (Math.abs(pitchClamp) > 0.001) {
+          rel.y -= Math.tan(pitchClamp) * Math.hypot(rel.x, rel.z) * 0.45;
+        }
+        rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), totalYaw);
+        lookLocal.copy(eyeLocal).add(rel);
+      }
+
+      const eyeW = eyeLocal.applyMatrix4(activeRig.body.matrixWorld);
       const lookW = lookLocal.applyMatrix4(activeRig.body.matrixWorld);
       this.camera.up.set(0, 1, 0);
       this.camera.position.copy(eyeW);
       this.camera.lookAt(lookW);
-      if (Math.abs(this.camera.fov - 64) > 0.05) {
-        this.camera.fov = 64;
+      const wantFov = isCabin ? 72 : 64;
+      if (Math.abs(this.camera.fov - wantFov) > 0.05) {
+        this.camera.fov = wantFov;
         this.camera.updateProjectionMatrix();
       }
       this.camInitialized = true;
       return;
     } else if (cameraMode === 'north-up') {
+      this.smoothGlanceYaw = 0;
       const cx = vehicle.x + Math.cos(vehicle.heading) * (spec.wheelbase * 0.5);
       const cz = vehicle.y + Math.sin(vehicle.heading) * (spec.wheelbase * 0.5);
       const zoom = (spec.id === 'truck' ? 28 : 22) * this.orbitZoom;
@@ -770,11 +1056,13 @@ export class CampusRenderer3D {
       desiredLook.set(cx, groundY + 0.6, cz);
       targetFov = 42;
     } else if (cameraMode === 'overview') {
+      this.smoothGlanceYaw = 0;
       const r = 104 * this.orbitZoom;
       desiredPos.set(90 + Math.sin(this.orbitYaw) * r, 86 + this.orbitPitch * 30, 60 + Math.cos(this.orbitYaw) * r);
       desiredLook.set(90, 0, 58);
       targetFov = 46;
     } else {
+      this.smoothGlanceYaw = 0;
       // Default: Cinematic Gran Turismo 3D Chase View (auto-scaled for Prius..10t Truck!)
       const isTruck = spec.id === 'truck';
       const isKei = spec.id === 'kei';
@@ -914,6 +1202,9 @@ export class CampusRenderer3D {
     }
     for (const r of this.playerRigs.values()) r.dispose();
     for (const r of this.parkedRigs.values()) r.dispose();
+    this.rearMirrorRT.dispose();
+    this.leftMirrorRT.dispose();
+    this.rightMirrorRT.dispose();
     this.skyEnv.dispose();
     this.textures.dispose();
     this.renderer.dispose();

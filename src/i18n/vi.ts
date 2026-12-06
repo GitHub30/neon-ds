@@ -48,9 +48,16 @@ export const vi: TranslationSchema = {
     label: 'Góc nhìn',
     headingUp: 'Theo sau 3D',
     cockpit: 'Buồng lái 3D',
+    cabin: 'Khoang rộng 3D',
     northUp: 'Góc cao 3D',
     overview: 'Toàn cảnh 3D',
-    wheelGuide: 'Vệt bánh trong'
+    wheelGuide: 'Vệt bánh trong',
+    interiorBtn: 'Trong xe',
+    exteriorBtn: 'Ngoài xe',
+    glanceLeft: 'Nhìn trái',
+    glanceCenter: 'Phía trước',
+    glanceRight: 'Nhìn phải',
+    glanceBack: 'Nhìn sau'
   },
   cockpit: {
     mainControls: 'Điều khiển chính',

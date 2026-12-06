@@ -225,6 +225,7 @@ export function renderSimulatorHtml(params: ShellRenderParams): string {
             <div class="mission-meta-bar">
               <button type="button" class="chip-btn" id="btn-reset-pos">${escapeHtml(t.cockpit.resetPos)}</button>
               <button type="button" class="chip-btn active" id="btn-start-mode">${escapeHtml(t.cockpit.realisticStart)}</button>
+              <button type="button" class="chip-btn chip-interior" id="btn-interior-view" aria-pressed="false">🚘 <span id="interior-btn-label">${escapeHtml(t.camera.interiorBtn)}</span></button>
               <button type="button" class="chip-btn" id="btn-cam-mode">${escapeHtml(t.camera.label)}: ${escapeHtml(t.camera.headingUp)}</button>
               <button type="button" class="chip-btn active" id="btn-wheel-guide">${escapeHtml(t.camera.wheelGuide)}</button>
             </div>
@@ -243,6 +244,19 @@ export function renderSimulatorHtml(params: ShellRenderParams): string {
             </div>
             <ol class="startup-list" id="startup-checklist">${initialStepsHtml}</ol>
           </div>
+        </div>
+
+        <!-- Floating In-Car Seat & Head-Turn Glance Bar (visible only in cockpit / cabin interior views) -->
+        <div class="interior-hud-bar" id="interior-hud-bar" role="toolbar" aria-label="${escapeHtml(t.camera.interiorBtn)}">
+          <button type="button" class="int-pill active" data-set-cam="cockpit" aria-pressed="true">${escapeHtml(t.camera.cockpit)}</button>
+          <button type="button" class="int-pill" data-set-cam="cabin" aria-pressed="false">${escapeHtml(t.camera.cabin)}</button>
+          <span class="int-sep" aria-hidden="true"></span>
+          <button type="button" class="int-pill" data-glance="left" aria-pressed="false">◀ ${escapeHtml(t.camera.glanceLeft)}</button>
+          <button type="button" class="int-pill active" data-glance="center" aria-pressed="true">${escapeHtml(t.camera.glanceCenter)}</button>
+          <button type="button" class="int-pill" data-glance="right" aria-pressed="false">${escapeHtml(t.camera.glanceRight)} ▶</button>
+          <button type="button" class="int-pill" data-glance="back" aria-pressed="false">↩ ${escapeHtml(t.camera.glanceBack)}</button>
+          <span class="int-sep" aria-hidden="true"></span>
+          <button type="button" class="int-pill int-exit" id="btn-interior-exit">${escapeHtml(t.camera.exteriorBtn)}</button>
         </div>
 
         <!-- Floating Bottom-Center Instructor Toast & Landmark Explorer Bar -->
@@ -348,6 +362,7 @@ export function renderSimulatorHtml(params: ShellRenderParams): string {
             <button type="button" class="aux-btn" id="btn-look-lr">${escapeHtml(t.cockpit.lookLR)}</button>
             <button type="button" class="aux-btn" id="btn-lights" aria-label="${escapeHtml(t.cockpit.headlights)}">💡</button>
             <button type="button" class="aux-btn" id="btn-horn" aria-label="${escapeHtml(t.cockpit.horn)}">📢</button>
+            <button type="button" class="aux-btn" id="btn-dock-interior" aria-pressed="false">🚘 <span id="dock-interior-label">${escapeHtml(t.camera.interiorBtn)}</span></button>
             <button type="button" class="aux-btn" id="btn-toggle-walk">🚶 <span id="walk-toggle-label">${escapeHtml(t.modes.exitCar)}</span></button>
           </div>
         </div>
