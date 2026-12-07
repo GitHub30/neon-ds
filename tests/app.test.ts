@@ -539,6 +539,7 @@ describe('SEO, OGP, JSON-LD, PWA & Secret Hygiene', () => {
       const content = readFileSync(file, 'utf8');
       expect(content, `Unexpected secret token in ${file}`).not.toMatch(/cfk_[A-Za-z0-9]{10,}/);
       expect(content, `Unexpected Cloudflare key reference in ${file}`).not.toContain('CLOUDFLARE_GLOBAL_API_KEY');
+      expect(content, `Unexpected Qiita key reference in ${file}`).not.toContain('QIITA_API_KEY');
     }
   });
 
