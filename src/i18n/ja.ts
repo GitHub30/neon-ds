@@ -17,8 +17,10 @@ export const ja: TranslationSchema = {
   header: {
     themeToDark: 'ダークモード（夜間教習）へ切替',
     themeToLight: 'ライトモード（昼間教習）へ切替',
-    fullscreenEnter: 'フルスクリーン表示',
+    fullscreenEnter: 'フルスクリーン横画面表示',
     fullscreenExit: 'フルスクリーン終了',
+    fullscreenLandscapeBtn: '横画面フルスクリーン',
+    rotateLandscapeHint: '横向きにするとフルスクリーンで快適に運転できます',
     installApp: 'アプリをインストール',
     soundOn: '音声オン',
     soundOff: 'ミュート中',

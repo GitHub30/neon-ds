@@ -41,6 +41,8 @@ export interface TranslationSchema {
     themeToLight: string;
     fullscreenEnter: string;
     fullscreenExit: string;
+    fullscreenLandscapeBtn: string;
+    rotateLandscapeHint: string;
     installApp: string;
     soundOn: string;
     soundOff: string;

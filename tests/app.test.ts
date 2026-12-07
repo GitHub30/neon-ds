@@ -503,6 +503,7 @@ describe('SEO, OGP, JSON-LD, PWA & Secret Hygiene', () => {
   it('validates Fullscreen PWA manifest, required static assets, and zero leaked secrets', () => {
     const manifest = JSON.parse(readFileSync(resolve(ROOT, 'public/manifest.webmanifest'), 'utf8'));
     expect(manifest.display).toBe('fullscreen');
+    expect(manifest.orientation).toBe('landscape');
     expect(manifest.icons.length).toBeGreaterThanOrEqual(3);
     expect(manifest.screenshots.some((s: { form_factor?: string }) => s.form_factor === 'wide')).toBe(true);
     expect(manifest.screenshots.some((s: { form_factor?: string }) => s.form_factor === 'narrow')).toBe(true);
@@ -576,6 +577,11 @@ describe('SEO, OGP, JSON-LD, PWA & Secret Hygiene', () => {
       expect(html).toContain('data-glance="back"');
       expect(html).toContain('id="btn-interior-exit"');
       expect(html).toContain(escapeHtml(dict.camera.cabin));
+      expect(dict.header.fullscreenLandscapeBtn.length).toBeGreaterThan(0);
+      expect(dict.header.rotateLandscapeHint.length).toBeGreaterThan(0);
+      expect(html).toContain('id="landscape-hint-bar"');
+      expect(html).toContain('id="btn-retry-landscape"');
+      expect(html).toContain('id="btn-dismiss-landscape"');
     }
   });
 });

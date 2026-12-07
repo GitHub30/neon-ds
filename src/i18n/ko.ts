@@ -17,8 +17,10 @@ export const ko: TranslationSchema = {
   header: {
     themeToDark: '다크 모드(야간 주행)로 전환',
     themeToLight: '라이트 모드(주간 주행)로 전환',
-    fullscreenEnter: '전체 화면',
+    fullscreenEnter: '전체 화면 가로 모드',
     fullscreenExit: '전체 화면 종료',
+    fullscreenLandscapeBtn: '전체 화면 가로',
+    rotateLandscapeHint: '기기를 가로로 돌리면 전체 화면으로 운전할 수 있습니다',
     installApp: '앱 설치',
     soundOn: '소리 켜짐',
     soundOff: '음소거',

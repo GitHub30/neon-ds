@@ -259,8 +259,13 @@ export function renderSimulatorHtml(params: ShellRenderParams): string {
           <button type="button" class="int-pill int-exit" id="btn-interior-exit">${escapeHtml(t.camera.exteriorBtn)}</button>
         </div>
 
-        <!-- Floating Bottom-Center Instructor Toast & Landmark Explorer Bar -->
+        <!-- Floating Bottom-Center Instructor Toast, Landscape Hint & Landmark Explorer Bar -->
         <div class="hud-bottom-banner">
+          <div class="landscape-hint-bar" id="landscape-hint-bar" role="status" aria-live="polite">
+            <span class="landscape-hint-text">📱 ${escapeHtml(t.header.rotateLandscapeHint)}</span>
+            <button type="button" class="int-pill active" id="btn-retry-landscape">${escapeHtml(t.header.fullscreenLandscapeBtn)}</button>
+            <button type="button" class="landscape-hint-close" id="btn-dismiss-landscape" aria-label="${escapeHtml(t.auth.close)}">✕</button>
+          </div>
           <div class="toast-pill" id="hud-toast" role="status" aria-live="polite"></div>
           <div class="landmark-bar" id="hud-landmark-bar">
             <div class="landmark-text">

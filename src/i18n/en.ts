@@ -17,8 +17,10 @@ export const en: TranslationSchema = {
   header: {
     themeToDark: 'Switch to Dark Mode (Night Drive)',
     themeToLight: 'Switch to Light Mode (Day Drive)',
-    fullscreenEnter: 'Enter Fullscreen',
+    fullscreenEnter: 'Enter Fullscreen Landscape',
     fullscreenExit: 'Exit Fullscreen',
+    fullscreenLandscapeBtn: 'Fullscreen Landscape',
+    rotateLandscapeHint: 'Rotate to landscape for fullscreen driving',
     installApp: 'Install App',
     soundOn: 'Sound On',
     soundOff: 'Muted',

@@ -389,14 +389,37 @@ button {
   overflow: hidden;
 }
 
+html:fullscreen,
+html.is-fullscreen {
+  overflow: hidden;
+  height: 100dvh;
+}
+
 :fullscreen .sim-stage,
 .is-fullscreen .sim-stage {
   height: calc(100dvh - var(--header-h));
+  min-height: 0;
 }
 
 :fullscreen .curriculum-section,
-:fullscreen .app-footer {
+:fullscreen .app-footer,
+:fullscreen .app-header a[href='#curriculum-guide'],
+.is-fullscreen .curriculum-section,
+.is-fullscreen .app-footer,
+.is-fullscreen .app-header a[href='#curriculum-guide'] {
   display: none;
+}
+
+:fullscreen .app-header,
+.is-fullscreen .app-header {
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+}
+
+:fullscreen .cockpit-deck,
+.is-fullscreen .cockpit-deck {
+  padding-left: max(10px, env(safe-area-inset-left));
+  padding-right: max(10px, env(safe-area-inset-right));
 }
 
 .canvas-wrap {
@@ -685,6 +708,51 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.landscape-hint-bar {
+  pointer-events: auto;
+  display: none;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  font-size: 0.74rem;
+  font-weight: 600;
+  max-width: 100%;
+}
+
+.landscape-hint-bar.visible {
+  display: inline-flex;
+}
+
+.landscape-hint-text {
+  line-height: 1.25;
+}
+
+.landscape-hint-close {
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: transparent;
+  color: #f8fafc;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.landscape-hint-close:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .toast-pill.ok {
@@ -1697,10 +1765,15 @@ button {
     min-height: 150px;
   }
 
+  .app-header {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+
   .cockpit-deck {
     grid-template-columns: minmax(140px, 1fr) minmax(240px, 2fr) minmax(130px, 1fr);
     grid-template-areas: none;
-    padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+    padding: 4px max(8px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     gap: 6px;
   }
 

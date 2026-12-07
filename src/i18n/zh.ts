@@ -17,8 +17,10 @@ export const zh: TranslationSchema = {
   header: {
     themeToDark: '切换至深色模式（夜间练车）',
     themeToLight: '切换至浅色模式（日间练车）',
-    fullscreenEnter: '进入全屏',
+    fullscreenEnter: '进入全屏横屏',
     fullscreenExit: '退出全屏',
+    fullscreenLandscapeBtn: '全屏横屏',
+    rotateLandscapeHint: '横屏旋转手机即可获得全屏驾驶体验',
     installApp: '安装应用',
     soundOn: '声音开启',
     soundOff: '已静音',

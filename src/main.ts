@@ -104,6 +104,10 @@ class NeonDrivingSchoolApp {
   private openModal: ModalKind = 'none';
   private modalOpenerEl: HTMLElement | null = null;
   private isFullscreen = false;
+  private autoFullscreenAttempted = false;
+  private userExitedFullscreen = false;
+  private landscapeHintDismissed = false;
+  private isAttemptingFullscreen = false;
   private deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
 
   private vehicle!: VehicleState;
@@ -129,6 +133,9 @@ class NeonDrivingSchoolApp {
   private boundBeforeInstall!: (e: Event) => void;
   private boundAppInstalled!: () => void;
   private boundFsChange!: () => void;
+  private boundAutoFsPointer!: (e: Event) => void;
+  private boundAutoFsKey!: (e: KeyboardEvent) => void;
+  private boundOrientationChange!: () => void;
   private boundWakeActive!: () => void;
   private boundPointerMove!: (e: PointerEvent) => void;
   private boundWheelWake!: () => void;
@@ -268,14 +275,59 @@ class NeonDrivingSchoolApp {
     };
     window.addEventListener('appinstalled', this.boundAppInstalled);
 
+    // Sync installed fullscreen PWA state on boot (zero requestFullscreen calls without user gesture)
+    if (this.isNativeFullscreen() || this.isStandaloneFullscreenPwa()) {
+      this.isFullscreen = true;
+      document.documentElement.classList.add('is-fullscreen');
+    }
+
     this.boundFsChange = () => {
-      const doc = document as Document & { webkitFullscreenElement?: Element | null };
-      this.isFullscreen = Boolean(document.fullscreenElement || doc.webkitFullscreenElement);
+      const wasFullscreen = this.isFullscreen;
+      this.isFullscreen = this.isNativeFullscreen() || this.isStandaloneFullscreenPwa();
       document.documentElement.classList.toggle('is-fullscreen', this.isFullscreen);
-      this.updateHeaderOnly();
+      if (wasFullscreen && !this.isFullscreen) {
+        this.userExitedFullscreen = true;
+        this.removeAutoFullscreenListeners();
+        this.unlockOrientation();
+      } else if (this.isFullscreen) {
+        void this.tryLockLandscape();
+      }
+      this.syncFullscreenButtonUi();
+      this.updateLandscapeHint(false);
+      globalThis.setTimeout(() => this.syncCanvasViewport(), 80);
     };
     document.addEventListener('fullscreenchange', this.boundFsChange);
     document.addEventListener('webkitfullscreenchange', this.boundFsChange);
+
+    // Automatically enter fullscreen + lock landscape on the very first user gesture inside the simulator
+    this.boundAutoFsPointer = (e: Event) => {
+      if (this.userExitedFullscreen || this.autoFullscreenAttempted) return;
+      if (this.openModal === 'auth') return;
+      if (this.shouldSkipAutoFullscreenTarget(e.target)) return;
+      void this.enterFullscreenLandscape(false);
+    };
+    this.boundAutoFsKey = (e: KeyboardEvent) => {
+      if (this.userExitedFullscreen || this.autoFullscreenAttempted) return;
+      if (this.openModal === 'auth') return;
+      if (['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+      if (this.shouldSkipAutoFullscreenTarget(e.target)) return;
+      void this.enterFullscreenLandscape(false);
+    };
+    window.addEventListener('click', this.boundAutoFsPointer, { capture: true, passive: true });
+    window.addEventListener('touchend', this.boundAutoFsPointer, { capture: true, passive: true });
+    window.addEventListener('keydown', this.boundAutoFsKey, { capture: true, passive: true });
+
+    this.boundOrientationChange = () => {
+      this.updateLandscapeHint(false);
+      globalThis.setTimeout(() => this.syncCanvasViewport(), 120);
+    };
+    window.addEventListener('orientationchange', this.boundOrientationChange, { passive: true });
+    window.addEventListener('resize', this.boundOrientationChange, { passive: true });
+    try {
+      screen.orientation?.addEventListener?.('change', this.boundOrientationChange);
+    } catch {
+      // Ignore browsers without ScreenOrientation EventTarget support
+    }
 
     this.boundWakeActive = () => {
       this.audio.unlock();
@@ -813,6 +865,14 @@ class NeonDrivingSchoolApp {
 
     this.boardNearbyBtn?.addEventListener('click', () => this.boardNearbyVehicle());
 
+    document.getElementById('btn-retry-landscape')?.addEventListener('click', () => {
+      void this.enterFullscreenLandscape(true);
+    });
+    document.getElementById('btn-dismiss-landscape')?.addEventListener('click', () => {
+      this.landscapeHintDismissed = true;
+      this.updateLandscapeHint(false);
+    });
+
     // Result overlay actions
     document.getElementById('btn-result-retry')?.addEventListener('click', () => {
       this.startLesson(this.activeLesson, true);
@@ -973,21 +1033,165 @@ class NeonDrivingSchoolApp {
     });
   }
 
+  private isStandaloneFullscreenPwa(): boolean {
+    try {
+      return Boolean(window.matchMedia?.('(display-mode: fullscreen)').matches);
+    } catch {
+      return false;
+    }
+  }
+
+  private isNativeFullscreen(): boolean {
+    const doc = document as Document & { webkitFullscreenElement?: Element | null };
+    return Boolean(document.fullscreenElement || doc.webkitFullscreenElement);
+  }
+
+  private async tryLockLandscape(): Promise<boolean> {
+    const ori = screen?.orientation as (ScreenOrientation & { lock?: (mode: string) => Promise<void> }) | undefined;
+    if (!ori || typeof ori.lock !== 'function') return false;
+    try {
+      await ori.lock('landscape');
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private unlockOrientation(): void {
+    const ori = screen?.orientation as (ScreenOrientation & { unlock?: () => void }) | undefined;
+    if (!ori || typeof ori.unlock !== 'function') return;
+    try {
+      ori.unlock();
+    } catch {
+      // Ignore browsers where unlock is unavailable
+    }
+  }
+
+  private syncCanvasViewport(): void {
+    const wrap = document.querySelector<HTMLElement>('.canvas-wrap');
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      this.viewportW = rect.width;
+      this.viewportH = rect.height;
+      this.renderer?.setViewportSize(rect.width, rect.height);
+      this.lastIdleRenderMs = 0;
+      this.wakeLoopNow();
+    }
+  }
+
+  private syncFullscreenButtonUi(): void {
+    const btn = document.getElementById('btn-fullscreen');
+    if (!btn) return;
+    const t = this.t();
+    const label = this.isFullscreen ? t.header.fullscreenExit : t.header.fullscreenEnter;
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+    btn.innerHTML = this.isFullscreen
+      ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>`
+      : `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>`;
+  }
+
+  private updateLandscapeHint(showOnPortrait = false): void {
+    const bar = document.getElementById('landscape-hint-bar');
+    if (!bar) return;
+    const isPortraitPhone = window.innerHeight > window.innerWidth && window.innerWidth <= 900;
+    if (!isPortraitPhone || this.landscapeHintDismissed || this.userExitedFullscreen) {
+      bar.classList.remove('visible');
+      return;
+    }
+    if (showOnPortrait) {
+      bar.classList.add('visible');
+    }
+  }
+
+  private removeAutoFullscreenListeners(): void {
+    if (this.boundAutoFsPointer) {
+      window.removeEventListener('click', this.boundAutoFsPointer, true);
+      window.removeEventListener('touchend', this.boundAutoFsPointer, true);
+    }
+    if (this.boundAutoFsKey) {
+      window.removeEventListener('keydown', this.boundAutoFsKey, true);
+    }
+  }
+
+  private shouldSkipAutoFullscreenTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof Element)) return false;
+    return Boolean(
+      target.closest(
+        '#btn-fullscreen, #btn-lang-trigger, #lang-menu, #btn-open-auth, #btn-dismiss-landscape, #btn-retry-landscape, #curriculum-guide, a[href="#curriculum-guide"], .app-footer'
+      )
+    );
+  }
+
+  private async enterFullscreenLandscape(manual = false): Promise<void> {
+    if (this.isAttemptingFullscreen) return;
+    if (!manual && (this.userExitedFullscreen || this.autoFullscreenAttempted)) return;
+
+    const ua = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+    if (!manual && ua && !ua.isActive) return;
+
+    if (manual) {
+      this.userExitedFullscreen = false;
+      this.landscapeHintDismissed = false;
+    } else {
+      this.autoFullscreenAttempted = true;
+      this.removeAutoFullscreenListeners();
+    }
+
+    const doc = document as Document & { webkitFullscreenEnabled?: boolean };
+    const canFs = doc.fullscreenEnabled ?? doc.webkitFullscreenEnabled ?? true;
+    const el = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+    this.isAttemptingFullscreen = true;
+    try {
+      if (canFs && !this.isNativeFullscreen()) {
+        if (typeof el.requestFullscreen === 'function') {
+          try {
+            await el.requestFullscreen({ navigationUI: 'hide' });
+          } catch (err) {
+            // Fallback for older browsers rejecting FullscreenOptions dictionary
+            if (err instanceof TypeError) {
+              await el.requestFullscreen();
+            }
+          }
+        } else if (typeof el.webkitRequestFullscreen === 'function') {
+          await el.webkitRequestFullscreen();
+        }
+      }
+
+      const locked = await this.tryLockLandscape();
+      if (!locked && window.innerHeight > window.innerWidth) {
+        this.updateLandscapeHint(true);
+      } else {
+        this.updateLandscapeHint(false);
+      }
+      globalThis.setTimeout(() => this.syncCanvasViewport(), 120);
+    } catch {
+      // Gracefully handle browser/platform restrictions without console errors
+      if (window.innerHeight > window.innerWidth) {
+        this.updateLandscapeHint(true);
+      }
+    } finally {
+      this.isAttemptingFullscreen = false;
+    }
+  }
+
   private async toggleFullscreen(): Promise<void> {
     const doc = document as Document & {
-      webkitFullscreenElement?: Element | null;
-      webkitExitFullscreen?: () => Promise<void>;
-    };
-    const el = document.documentElement as HTMLElement & {
-      webkitRequestFullscreen?: () => Promise<void>;
+      webkitExitFullscreen?: () => Promise<void> | void;
     };
     try {
-      if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
-        if (el.requestFullscreen) await el.requestFullscreen();
-        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      if (!this.isNativeFullscreen()) {
+        await this.enterFullscreenLandscape(true);
       } else {
-        if (doc.exitFullscreen) await doc.exitFullscreen();
-        else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+        this.userExitedFullscreen = true;
+        this.removeAutoFullscreenListeners();
+        this.unlockOrientation();
+        if (typeof doc.exitFullscreen === 'function') await doc.exitFullscreen();
+        else if (typeof doc.webkitExitFullscreen === 'function') await doc.webkitExitFullscreen();
+        this.updateLandscapeHint(false);
       }
     } catch {
       // Ignore user gesture / browser restrictions gracefully
@@ -2311,6 +2515,14 @@ class NeonDrivingSchoolApp {
     window.removeEventListener('appinstalled', this.boundAppInstalled);
     document.removeEventListener('fullscreenchange', this.boundFsChange);
     document.removeEventListener('webkitfullscreenchange', this.boundFsChange);
+    this.removeAutoFullscreenListeners();
+    window.removeEventListener('orientationchange', this.boundOrientationChange);
+    window.removeEventListener('resize', this.boundOrientationChange);
+    try {
+      screen.orientation?.removeEventListener?.('change', this.boundOrientationChange);
+    } catch {
+      // Ignore unsupported orientation listener cleanup
+    }
     window.removeEventListener('pointerdown', this.boundWakeActive);
     window.removeEventListener('pointermove', this.boundPointerMove);
     window.removeEventListener('wheel', this.boundWheelWake);

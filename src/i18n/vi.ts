@@ -17,8 +17,10 @@ export const vi: TranslationSchema = {
   header: {
     themeToDark: 'Chuyển sang Chế độ Tối (Lái đêm)',
     themeToLight: 'Chuyển sang Chế độ Sáng (Lái ngày)',
-    fullscreenEnter: 'Toàn màn hình',
+    fullscreenEnter: 'Toàn màn hình ngang',
     fullscreenExit: 'Thoát toàn màn hình',
+    fullscreenLandscapeBtn: 'Toàn màn hình ngang',
+    rotateLandscapeHint: 'Xoay ngang điện thoại để lái xe toàn màn hình',
     installApp: 'Cài đặt ứng dụng',
     soundOn: 'Bật âm thanh',
     soundOff: 'Đang tắt tiếng',
